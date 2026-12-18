@@ -1,0 +1,2235 @@
+---
+/**
+ * A multi-column "linked surface of study": text, map and time columns, each scrolling
+ * on its own, with semantic links drawn between items and between marked words.
+ */
+import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
+import { bookData, bookSlug, joinEn, lookup, parseRef, type EnToken } from '../lib/bible';
+import { endOf, formatParts, formatRange, parseWhen } from '../lib/time';
+import { MARK } from '../lib/remark-marks.mjs';
+
+interface Props {
+	/** Id of a surface in src/content/surfaces/ … */
+	surface?: string;
+	/** … or the surface itself (e.g. built for a Bible chapter). */
+	data?: any;
+	lang?: string;
+	/** Give verses ids (#c3v12) so links can jump to them. */
+	verseAnchors?: boolean;
+	/** Links to the previous / next book, shown at the ends of the first text column. */
+	nav?: { prev?: { href: string; label: string }; next?: { href: string; label: string } };
+}
+const { lang = 'en', verseAnchors = false, nav } = Astro.props;
+const surface = Astro.props.surface ?? Astro.props.data?.title ?? 'surface';
+const FALLBACK = 'en';
+
+type Localized = string | Record<string, string>;
+const t = (v: Localized | undefined): string =>
+	v === undefined ? '' : typeof v === 'string' ? v : (v[lang] ?? v[FALLBACK] ?? Object.values(v)[0] ?? '');
+
+const entry = Astro.props.data ? undefined : await getEntry('surfaces', surface);
+if (!Astro.props.data && !entry) throw new Error(`Study surface "${surface}" not found in src/content/surfaces/`);
+const data: CollectionEntry<'surfaces'>['data'] = Astro.props.data ?? entry!.data;
+const relations = await getCollection('relations');
+const relById = new Map(relations.map((r) => [r.id, r.data]));
+
+// ---- Validate ids ----
+const passagesAll = await getCollection('passages');
+/** Ids of `[words]{#id}` marks written in Markdown (passages and this surface's own body). */
+const mdMarkIds = (md: string | undefined) => [...(md ?? '').matchAll(MARK)].map((m) => m[2]);
+const nodeIds = new Set([
+	...data.columns.flatMap((c) => [...c.items, ...(c.kind === 'time' ? (c.groups ?? []).flatMap((g) => g.items) : [])].map((i) => i.id)),
+	...data.columns.flatMap((c) => (c.kind === 'image' ? c.items.flatMap((i) => i.regions.map((r) => r.id)) : [])),
+	...data.columns.flatMap((c) =>
+		c.kind === 'text'
+			? c.items.flatMap((i) =>
+					'body' in i ? mdMarkIds(entry?.body) : 'passage' in i ? passagesAll.filter((p) => p.id.endsWith(`/${i.passage}`)).flatMap((p) => mdMarkIds(p.body)) : [],
+				)
+			: [],
+	),
+	...data.marks.map((m) => m.id),
+]);
+for (const l of data.links) {
+	for (const end of [l.from, l.to])
+		if (!nodeIds.has(end)) throw new Error(`[${surface}] link refers to unknown item or mark "${end}"`);
+	if (!relById.get(l.type)?.color) throw new Error(`[${surface}] "${l.type}" is not a relation type with a color`);
+}
+
+// ---- Marks: index by verse; tint = color of the first relation that touches the mark ----
+const tintOf = (id: string) => {
+	const l = data.links.find((x) => x.from === id || x.to === id);
+	return l ? relById.get(l.type)!.color! : 'var(--sl-color-accent)';
+};
+const verseKey = (book: string, c: number, v: number) => `${book}|${c}|${v}`;
+const marksByVerse = new Map<string, typeof data.marks>();
+for (const m of data.marks) {
+	const r = parseRef(m.ref);
+	if (!r || r.ranges.length !== 1 || r.ranges[0].from !== r.ranges[0].to)
+		throw new Error(`[${surface}] mark "${m.id}" needs a single-verse ref, got "${m.ref}"`);
+	const k = verseKey(r.book, r.ranges[0].chapter, r.ranges[0].from);
+	marksByVerse.set(k, [...(marksByVerse.get(k) ?? []), m]);
+}
+const usedMarks = new Set<string>();
+
+type Tok = { text: string; space: boolean; w?: string };
+type Segment = { tokens: Tok[]; mark?: string; tint?: string };
+/** Split a verse's English tokens into runs, wrapping marked words; each token carries its alignment key. */
+function segments(book: string, c: number, v: number, en: EnToken[]): Segment[] {
+	const toks: (Tok & { start: number; end: number })[] = [];
+	let pos = 0;
+	for (const [text, space, g] of en) {
+		toks.push({ text, space: !!space, w: g >= 0 ? `${bookSlug(book)}:${c}:${v}:${g}` : undefined, start: pos, end: pos + text.length });
+		pos += text.length + (space ? 1 : 0);
+	}
+	const text = joinEn(en);
+	const owner: (string | undefined)[] = toks.map(() => undefined);
+	for (const m of marksByVerse.get(verseKey(book, c, v)) ?? []) {
+		let at = -1;
+		for (let n = 0; n < m.occurrence; n++) {
+			at = text.indexOf(m.text, at + 1);
+			if (at === -1) break;
+		}
+		if (at === -1) throw new Error(`[${surface}] mark "${m.id}": "${m.text}" not found in ${m.ref} ("${text}")`);
+		const end = at + m.text.length;
+		toks.forEach((tk, i) => {
+			if (tk.start < end && tk.end > at) {
+				if (owner[i]) throw new Error(`[${surface}] mark "${m.id}" overlaps mark "${owner[i]}"`);
+				owner[i] = m.id;
+			}
+		});
+		usedMarks.add(m.id);
+	}
+	const out: Segment[] = [];
+	toks.forEach((tk, i) => {
+		const last = out[out.length - 1];
+		if (last && last.mark === owner[i]) last.tokens.push(tk);
+		else out.push({ tokens: [tk], mark: owner[i], tint: owner[i] ? tintOf(owner[i]!) : undefined });
+	});
+	// a space after the last word of a mark belongs outside the mark
+	return out;
+}
+
+// ---- Markdown passages (non-Bible text), by language with English fallback ----
+const passages = await getCollection('passages');
+async function renderPassage(name: string) {
+	const p =
+		passages.find((x) => x.id === `${lang}/${name}`) ?? passages.find((x) => x.id === `${FALLBACK}/${name}`);
+	if (!p) throw new Error(`[${surface}] passage "${name}" not found in src/content/passages/`);
+	return { title: p.data.title, Content: (await render(p)).Content };
+}
+
+// ---- Time columns ----
+type TimeItem = { id: string; label: Localized; start: string | number; end?: string | number; when?: Localized };
+const num = (n: number) => n.toLocaleString(lang === 'ro' ? 'ro' : 'en');
+/** Plain numbered time (Day 3, Year 130): each item lasts one unit unless it has an end. */
+function relativeSpan(i: TimeItem, unit: string) {
+	const s = Number(i.start);
+	const e = i.end === undefined ? s : Number(i.end);
+	return { s, e: e + 1, when: t(i.when) || (e > s ? `${unit} ${num(s)} – ${num(e)}` : `${unit} ${num(s)}`) };
+}
+function layoutTime(items: TimeItem[], scale: 'calendar' | 'relative' = 'calendar', unitL?: Localized, minRem = 60) {
+	const unit = t(unitL);
+	const spans = items.map((i) => {
+		if (scale === 'relative') return { ...i, label: t(i.label), ...relativeSpan(i, unit) };
+		const s = parseWhen(i.start);
+		const e = i.end === undefined ? undefined : parseWhen(i.end);
+		const endMs = e ? endOf(e) : endOf(s);
+		const when =
+			t(i.when) || (e ? formatRange(s.parts, e.parts, lang) : formatParts(s.parts, lang));
+		return { ...i, label: t(i.label), s: s.ms, e: endMs, when };
+	});
+	const min = Math.min(...spans.map((x) => x.s));
+	const max = Math.max(...spans.map((x) => x.e));
+	const pad = (max - min) * 0.06 || (scale === 'relative' ? 0.5 : 1000);
+	const lo = min - pad;
+	const hi = max + pad;
+	const pct = (ms: number) => ((ms - lo) / (hi - lo)) * 100;
+	// Height: about 20rem per typical (median) item, so the timeline is taller than the view and scrolls.
+	const durations = spans.map((x) => x.e - x.s).sort((a, b) => a - b);
+	const median = durations[Math.floor(durations.length / 2)] || hi - lo;
+	const heightRem = Math.min(600, Math.max(minRem, ((hi - lo) / median) * 20));
+	// Each bar carries its label written along it: keep about 7rem of room after its start in its lane.
+	const room = ((hi - lo) * 7) / heightRem;
+	const laneEnds: number[] = [];
+	const bars = [...spans]
+		.sort((a, b) => a.s - b.s)
+		.map((x) => {
+			let lane = laneEnds.findIndex((e) => e <= x.s);
+			if (lane === -1) lane = laneEnds.length;
+			laneEnds[lane] = Math.max(x.e, x.s + room);
+			return { ...x, lane, top: pct(x.s), height: pct(x.e) - pct(x.s) };
+		});
+	return {
+		bars,
+		heightRem,
+		lo,
+		hi,
+		scale,
+		unit,
+		lanes: Math.max(1, laneEnds.length),
+	};
+}
+
+const columns = await Promise.all(
+	data.columns.map(async (c) => {
+		if (c.kind === 'text')
+			return {
+				...c,
+				title: t(c.title),
+				passages: await Promise.all(
+					c.items.map(async (i) => {
+						if ('body' in i) {
+							if (!entry) throw new Error(`[${surface}] item "${i.id}": only a surface written as .md has a body`);
+							return { id: i.id, ref: undefined, groups: undefined, title: t(i.title), Content: (await render(entry)).Content };
+						}
+						if (!('ref' in i)) return { id: i.id, ref: undefined, groups: undefined, ...(await renderPassage(i.passage)) };
+						const book = parseRef(i.ref)!.book;
+						const groups = lookup(i.ref, { skipMissing: true }).map((g) =>
+							g.map((v) => ({ ...v, segments: segments(book, v.chapter, v.verse, v.en) })),
+						);
+						return { id: i.id, title: t(i.title) || i.ref, ref: i.ref, book, groups, Content: undefined };
+					}),
+				),
+			};
+		if (c.kind === 'original') {
+			const src = data.columns.find((x) => x.id === c.source && x.kind === 'text');
+			if (!src || src.kind !== 'text') throw new Error(`[${surface}] original column "${c.id}": no text column "${c.source}"`);
+			return {
+				...c,
+				title: t(c.title),
+				short: t(c.title).replace(/\s*\(.*\)$/, ''),
+				mirrors: src.items
+					.filter((i) => 'ref' in i)
+					.map((i) => {
+						const ref = (i as { ref: string }).ref;
+						const book = parseRef(ref)!.book;
+						const lang = bookData(book).lang;
+						return {
+							id: i.id,
+							ref,
+							book,
+							title: t((i as { title?: Localized }).title) || ref,
+							lang,
+							groups: lookup(ref, { skipMissing: true }).map((g) =>
+								g.map((v) => ({
+									chapter: v.chapter,
+									verse: v.verse,
+									tokens: v.src.map(([text, grp, space]) => ({
+										text,
+										space: !!space,
+										w: grp >= 0 ? `${bookSlug(book)}:${v.chapter}:${v.verse}:${grp}` : undefined,
+									})),
+								})),
+							),
+						};
+					}),
+			};
+		}
+		if (c.kind === 'image') {
+			const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+			return {
+				...c,
+				title: t(c.title),
+				images: c.items.map((i) => ({
+					...i,
+					src: /^(https?:)?\//.test(i.src) ? i.src : base + i.src,
+					caption: t(i.caption),
+					regions: i.regions.map((r) => ({ ...r, label: t(r.label) })),
+				})),
+			};
+		}
+		if (c.kind === 'xref') {
+			const src = data.columns.find((x) => x.id === c.source && x.kind === 'text');
+			if (!src || src.kind !== 'text') throw new Error(`[${surface}] cross-reference column "${c.id}": no text column "${c.source}"`);
+			const books = [...new Set(src.items.flatMap((i) => ('ref' in i ? [parseRef(i.ref)!.book] : [])))];
+			return { ...c, title: t(c.title), books };
+		}
+		if (c.kind === 'time')
+			return {
+				...c,
+				title: t(c.title),
+				timelines: c.groups
+					? c.groups.map((g) => ({ title: t(g.title), chapter: g.chapter, ...layoutTime(g.items, g.scale, g.unit, 16) }))
+					: [{ title: '', chapter: undefined, ...layoutTime(c.items, c.scale, c.unit) }],
+			};
+		return { ...c, title: t(c.title) };
+	}),
+);
+for (const m of data.marks)
+	if (!usedMarks.has(m.id)) throw new Error(`[${surface}] mark "${m.id}" (${m.ref}) is not inside any text column item`);
+
+const clientData = {
+	relations: Object.fromEntries(
+		relations
+			.filter((r) => r.data.color)
+			.map((r) => [r.id, { label: t(r.data.label), color: r.data.color, directional: r.data.directional }]),
+	),
+	links: data.links.map((l) => ({ ...l, note: t(l.note) })),
+	maps: Object.fromEntries(
+		data.columns
+			.filter((c) => c.kind === 'map')
+			.map((c) => [
+				c.id,
+				{ style: c.style ?? 'real', mythicChapters: c.mythicChapters ?? [], items: c.items.map((i) => ({ ...i, label: t(i.label) })) },
+			]),
+	),
+};
+const firstText = columns.findIndex((c) => c.kind === 'text');
+const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : kind === 'original' ? 1.1 : kind === 'xref' ? 1 : kind === 'image' ? 1.1 : 1.2);
+---
+
+<section class="study-surface not-content" data-surface={JSON.stringify(clientData)}>
+	<div class="columns" style={`grid-template-columns:${columns.map((c) => `minmax(0,${width(c.kind)}fr)`).join(' ')}`}>
+		{
+			columns.map((c, ci) => (
+				<div
+					class={`column column-${c.kind}`}
+					data-kind={c.kind}
+					data-col={ci}
+					data-w={width(c.kind)}
+					data-key={ci === firstText ? 'text' : c.kind === 'text' ? `text:${c.id}` : c.kind}
+					data-title={c.title}
+				>
+					<h2 class="sr-only">{c.title}</h2>
+					<button type="button" class="col-tab" data-open title={`Show ${c.title}`} draggable="true">
+						{c.title}
+					</button>
+					<div
+						draggable="true"
+						title="Drag to move this column"
+						class="crumb crumb-top"
+						data-label={c.kind === 'original' ? c.short : undefined}
+						data-prefix={c.kind === 'xref' || c.kind === 'map' || c.kind === 'time' || c.kind === 'image' ? c.title : undefined}
+					>
+						<span class="ct">{c.kind === 'map' ? c.title : ''}</span>
+						{(c.kind === 'time' || c.kind === 'image') && (
+							<span class="zoom">
+								<button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
+								<button type="button" data-zoom="1" aria-label="Zoom in">+</button>
+							</span>
+						)}
+						{(c.kind === 'xref' || c.kind === 'map' || c.kind === 'time') && <span class="cnt" title="Entries for the text shown" />}
+						{c.kind === 'time' && (
+							<button type="button" class="tl-flip" data-flip title="Timeline across the bottom / as a column" aria-label="Switch timeline direction">
+								⇆
+							</button>
+						)}
+						<button type="button" class="col-x" data-close title={`Minimize ${c.title}`} aria-label={`Minimize ${c.title}`}>
+							–
+						</button>
+					</div>
+					<div class="col-body">
+						{c.kind === 'text' && (
+							<div class="col-content">
+								{ci === firstText && nav?.prev && (
+									<a class="book-nav" href={nav.prev.href}>
+										↑ {nav.prev.label}
+									</a>
+								)}
+								{c.passages.map(({ id, title, ref, book, groups, Content }) => (
+									<article class="node text-node" data-node={id}>
+										<h3>{title}</h3>
+										{ref && title !== ref && <p class="ref">{ref}</p>}
+										{groups?.map((group, gi) => (
+											<p class="verses">
+												{gi > 0 && <span class="gap">… </span>}
+												{group.map((v) => (
+													<Fragment>
+														<sup
+															data-anchor={verseAnchors ? `c${v.chapter}v${v.verse}` : undefined}
+															data-vx={`${book}:${v.chapter}:${v.verse}`}
+															data-crumb={`${book} › ${v.chapter} › ${title} › ${v.verse}`}
+														>
+															{v.verse}
+														</sup>
+														{v.segments.map((s) => {
+															const words = s.tokens.map((tk, ti) => (
+																<Fragment>
+																	{tk.w ? <span class="w" data-w={tk.w}>{tk.text}</span> : tk.text}
+																	{tk.space && (!s.mark || ti < s.tokens.length - 1) ? ' ' : ''}
+																</Fragment>
+															));
+															const trailing = s.mark && s.tokens[s.tokens.length - 1].space ? ' ' : '';
+															return s.mark ? (
+																<Fragment>
+																	<span class="node mark" data-node={s.mark} style={`--tint:${s.tint}`} tabindex="0">
+																		{words}
+																	</span>
+																	{trailing}
+																</Fragment>
+															) : (
+																words
+															);
+														})}
+													</Fragment>
+												))}
+											</p>
+										))}
+										{Content && <Content />}
+									</article>
+								))}
+								{ci === firstText && nav?.next && (
+									<a class="book-nav" href={nav.next.href}>
+										↓ {nav.next.label}
+									</a>
+								)}
+							</div>
+						)}
+						{c.kind === 'xref' && <div class="col-content" data-xref={JSON.stringify(c.books)} />}
+						{c.kind === 'image' && (
+							<div class="col-content images">
+								{c.images.map((im) => (
+									<figure class="node image-node" data-node={im.id} data-crumb={im.caption || im.id}>
+										<div class="img-wrap">
+											<img src={im.src} alt={im.caption} loading="lazy" draggable="false" />
+											{im.regions.map((r) => (
+												<span
+													class="node region"
+													data-node={r.id}
+													tabindex="0"
+													title={r.label}
+													style={`left:${r.box[0] * 100}%;top:${r.box[1] * 100}%;width:${r.box[2] * 100}%;height:${r.box[3] * 100}%`}
+												/>
+											))}
+										</div>
+										{(im.caption || im.credit) && (
+											<figcaption>
+												{im.caption}
+												{im.credit && <span class="credit"> · {im.credit}</span>}
+											</figcaption>
+										)}
+									</figure>
+								))}
+							</div>
+						)}
+						{c.kind === 'original' && (
+							<div class="col-content">
+								{c.mirrors.map((m) => (
+									<article class="node text-node original" data-node={`${m.id}~src`} data-mirror={m.id} lang={m.lang === 'hbo' ? 'he' : 'grc'} dir={m.lang === 'hbo' ? 'rtl' : 'ltr'}>
+										<p class="ref" dir="ltr">{m.ref}</p>
+										{m.groups.map((group, gi) => (
+											<p class="verses">
+												{gi > 0 && <span class="gap">… </span>}
+												{group.map((v) => (
+													<Fragment>
+														<sup data-vxs={`${m.book}:${v.chapter}:${v.verse}`} data-crumb={`${m.book} › ${v.chapter} › ${m.title} › ${v.verse}`}>
+															{v.verse}
+														</sup>
+														{v.tokens.map((tk) => (
+															<Fragment>
+																{tk.w ? <span class="w" data-w={tk.w}>{tk.text}</span> : <span class="o">{tk.text}</span>}
+																{tk.space ? ' ' : ''}
+															</Fragment>
+														))}{' '}
+													</Fragment>
+												))}
+											</p>
+										))}
+									</article>
+								))}
+							</div>
+						)}
+						{c.kind === 'map' && <div class={`map ${c.style === 'mythic' ? 'mythic' : ''}`} data-map={c.id} />}
+						{c.kind === 'time' &&
+							c.timelines.map((tl) => (
+								<div class="tl-group" data-tgc={tl.chapter}>
+									{tl.title && (
+										<h4 class="tl-head" data-tg={tl.chapter}>
+											{tl.title}
+										</h4>
+									)}
+									<div
+										class="timeline"
+										style={`--lanes:${tl.lanes};--h:${tl.heightRem}rem`}
+										data-lo={tl.lo}
+										data-hi={tl.hi}
+										data-scale={tl.scale}
+										data-unit={tl.unit}
+										data-lang={lang}
+									>
+										<div class="ticks" />
+										{tl.bars.map((b) => (
+											<div
+												class="node time-node"
+												data-node={b.id}
+												data-crumb={`${tl.title ? `${tl.title} › ` : ''}${b.label} · ${b.when}`}
+												tabindex="0"
+												style={`--a:${b.top.toFixed(4)};--len:${b.height.toFixed(4)};--lane:${b.lane}`}
+												title={`${b.label} (${b.when})`}
+											>
+												<div class="label">
+													<span>{b.label}</span>
+													{b.when !== b.label && <small> · {b.when}</small>}
+												</div>
+											</div>
+										))}
+									</div>
+								</div>
+							))}
+					</div>
+					<div class="crumb crumb-bottom">
+						<span class="ct" />
+					</div>
+				</div>
+			))
+		}
+	</div>
+	<svg class="links" aria-hidden="true"></svg>
+</section>
+
+<script>
+	import L from 'leaflet';
+	import 'leaflet/dist/leaflet.css';
+	import { HIDDEN_EVENT, readHidden } from '../lib/relation-filter';
+	import { relativeTicks, ticks as calendarTicks } from '../lib/time';
+
+	type Relation = { label: string; color: string; directional: boolean };
+	type Link = { from: string; to: string; type: string; note: string };
+	type MapItem = { id: string; label: string; path: [number, number][]; chapters?: number[]; mythic?: boolean };
+	type ClientData = {
+		relations: Record<string, Relation>;
+		links: Link[];
+		maps: Record<string, { style: 'real' | 'mythic'; mythicChapters: number[]; items: MapItem[] }>;
+	};
+	/** rect: the item on screen; view: the visible area of its column (to clamp to); col: column index. */
+	type Anchor = {
+		rect: () => DOMRect;
+		view: () => DOMRect;
+		col: number;
+		highlight: (on: boolean) => void;
+		hidden?: () => boolean;
+		/** For items inside a scrolling column: lets visibility be checked without asking the browser. */
+		el?: HTMLElement;
+		body?: HTMLElement;
+	};
+
+	const SVG = 'http://www.w3.org/2000/svg';
+	const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+	const bookSlugOf = (b: string) => b.toLowerCase().replace(/\s+/g, '-');
+	/** "Book:C:V" (book names may hold spaces, not colons) */
+	const splitKey = (k: string) => {
+		const p = k.split(':');
+		return [p.slice(0, -2).join(':'), Number(p[p.length - 2]), Number(p[p.length - 1])] as [string, number, number];
+	};
+	const jsonCache = new Map<string, Promise<unknown>>();
+	function fetchJson<T>(key: string, path: string): Promise<T | null> {
+		let p = jsonCache.get(key);
+		if (!p) {
+			p = fetch(BASE + path)
+				.then((r) => (r.ok ? r.json() : null))
+				.catch(() => null);
+			jsonCache.set(key, p);
+		}
+		return p as Promise<T | null>;
+	}
+	/** [target book, chapter, verse, end chapter, end verse, votes, BSB text] */
+	type XrefFile = Record<string, [string, number, number, number, number, number, string][]>;
+	/** t: per verse, an index into k per source word; k: [strong, morph, root]; lex: strong → [lemma, transliteration, gloss, meaning] */
+	type LexFile = { lang: 'hbo' | 'grc'; t: Record<string, number[]>; k: [string, string, string][]; lex: Record<string, [string, string, string, string]>; morph: Record<string, string> };
+	const loadLex = (book: string) => fetchJson<LexFile>(`lex:${book}`, `lex/${bookSlugOf(book)}.json`);
+	const isTok = (n: Node | null): n is HTMLElement => n instanceof HTMLElement && (n.classList.contains('w') || n.classList.contains('o'));
+	/** The verse of a Hebrew/Greek word and the indexes of its parts (Hebrew prefixes and suffixes are separate tokens). */
+	function wordAt(w: HTMLElement) {
+		let first = w;
+		while (isTok(first.previousSibling)) first = first.previousSibling;
+		let n = 0;
+		let el = first.previousElementSibling as HTMLElement | null;
+		while (el && !el.dataset.vxs) {
+			if (isTok(el)) n++;
+			el = el.previousElementSibling as HTMLElement | null;
+		}
+		if (!el) return null;
+		const [book, c, v] = splitKey(el.dataset.vxs!);
+		const idx = [n];
+		for (let x = first.nextSibling; isTok(x); x = x.nextSibling) idx.push(idx.length + n);
+		return { book, c, v, idx };
+	}
+	function lexCard(lex: LexFile, ki: number | undefined) {
+		const k = ki === undefined ? undefined : lex.k[ki];
+		if (!k) return null;
+		const [strong, morph, rootKey] = k;
+		const e = lex.lex[strong];
+		if (!e && !morph) return null;
+		const card = document.createElement('div');
+		card.className = 'lx';
+		const line = (cls: string, ...parts: (string | Node)[]) => {
+			const d = document.createElement('div');
+			d.className = cls;
+			d.append(...parts);
+			card.append(d);
+			return d;
+		};
+		const span = (cls: string, text: string) => {
+			const x = document.createElement('span');
+			x.className = cls;
+			x.textContent = text;
+			return x;
+		};
+		if (e) {
+			line('lx-head', span('lx-lemma', e[0]), ' ', span('lx-tr', e[1]), ' ', span('lx-st', strong));
+			line('lx-gloss', e[2]);
+		}
+		if (morph) line('lx-morph', lex.morph[morph] ?? morph);
+		const r = rootKey ? lex.lex[rootKey] : undefined;
+		if (r) line('lx-root', 'Root: ', span('lx-lemma', r[0]), ` ${r[1]} · ${r[2]} `, span('lx-st', rootKey));
+		if (e?.[3]) line('lx-meaning', e[3]);
+		return card;
+	}
+
+	for (const root of document.querySelectorAll<HTMLElement>('.study-surface')) init(root);
+
+	function init(root: HTMLElement) {
+		const data: ClientData = JSON.parse(root.dataset.surface!);
+		const svg = root.querySelector<SVGSVGElement>('svg.links')!;
+		const anchors = new Map<string, Anchor>();
+		// Original-language items follow the English item they translate (no line is drawn).
+		const ghost = [...root.querySelectorAll<HTMLElement>('[data-mirror]')].map((el) => ({
+			from: el.dataset.mirror!,
+			to: el.dataset.node!,
+		}));
+		const allLinks: { from: string; to: string }[] = [...data.links, ...ghost];
+		const colOfEl = (el: Element) => Number(el.closest<HTMLElement>('[data-col]')!.dataset.col);
+		const bodies = [...root.querySelectorAll<HTMLElement>('.col-body')];
+
+		// Hovering a word highlights the same word in the other language.
+		let lit: Element[] = [];
+		root.addEventListener('mouseover', (e) => {
+			const w = (e.target as HTMLElement).closest<HTMLElement>('.w[data-w]');
+			for (const el of lit) el.classList.remove('hl');
+			lit = w ? [...root.querySelectorAll(`.w[data-w="${CSS.escape(w.dataset.w!)}"]`)] : [];
+			for (const el of lit) el.classList.add('hl');
+		});
+		// Hovering a Hebrew/Greek word shows its meaning, root and grammar (STEPBible lexicon, loaded per book on first hover).
+		const tip = document.createElement('div');
+		tip.className = 'lex-tip';
+		tip.hidden = true;
+		document.body.append(tip);
+		let tipFor: HTMLElement | null = null;
+		root.addEventListener('mouseover', async (e) => {
+			const w = (e.target as HTMLElement).closest<HTMLElement>('.original .w, .original .o');
+			if (w === tipFor) return;
+			tipFor = w;
+			if (!w) return void (tip.hidden = true);
+			const word = wordAt(w);
+			if (!word) return void (tip.hidden = true);
+			const lex = await loadLex(word.book);
+			if (tipFor !== w) return;
+			const row = lex?.t[`${word.c}:${word.v}`];
+			if (!lex || !row) return void (tip.hidden = true);
+			tip.replaceChildren(...word.idx.map((i) => lexCard(lex, row[i])).filter((x): x is HTMLElement => !!x));
+			if (!tip.childElementCount) return void (tip.hidden = true);
+			tip.lang = lex.lang === 'hbo' ? 'he' : 'grc';
+			tip.hidden = false;
+			const r = w.getBoundingClientRect();
+			const tw = tip.offsetWidth;
+			const th = tip.offsetHeight;
+			const left = Math.min(Math.max(4, r.left + r.width / 2 - tw / 2), innerWidth - tw - 4);
+			const top = r.bottom + 6 + th > innerHeight ? r.top - th - 6 : r.bottom + 6;
+			tip.style.left = `${left}px`;
+			tip.style.top = `${Math.max(4, top)}px`;
+		});
+		root.addEventListener('mouseleave', () => ((tipFor = null), (tip.hidden = true)));
+		root.addEventListener('scroll', () => ((tipFor = null), (tip.hidden = true)), { capture: true, passive: true });
+
+		let hidden = readHidden();
+		let jumped = false;
+		let hashTimer = 0;
+		let hashNext = '';
+		let active: string | null = null;
+		let frame = 0;
+		const schedule = () => {
+			if (!frame) frame = requestAnimationFrame(() => ((frame = 0), draw()));
+		};
+
+		// ---- Columns can be hidden (×) and shown again (the thin tab left in their place); remembered per kind ----
+		const CLOSED_KEY = 'rfr:closed-columns';
+		const ORDER_KEY = 'rfr:column-order';
+		const HORIZ_KEY = 'rfr:timeline-horizontal';
+		/** Columns laid out sideways (the horizontal timeline): they follow the text by scrolling left/right. */
+		const sideways = new Set<number>();
+		root.addEventListener('click', (e) => {
+			if (!(e.target as HTMLElement).closest('[data-flip]')) return;
+			localStorage.setItem(HORIZ_KEY, localStorage.getItem(HORIZ_KEY) === '1' ? '0' : '1');
+			window.dispatchEvent(new Event('rfr:columns-changed'));
+		});
+		const readClosed = (): Set<string> => {
+			try {
+				return new Set(JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]'));
+			} catch {
+				return new Set();
+			}
+		};
+		const closedCols = new Set<number>();
+		const grid = root.querySelector<HTMLElement>('.columns')!;
+		const colEls = [...root.querySelectorAll<HTMLElement>('.columns > .column')];
+		function applyClosed(first = false) {
+			// Widths change, so text re-wraps: keep the verse at the top of the text column where it is.
+			const textBody = root.querySelector<HTMLElement>('.column-text .col-body');
+			let keep: { el: HTMLElement; y: number } | undefined;
+			if (!first && textBody && textBody.offsetParent) {
+				const top = textBody.getBoundingClientRect().top;
+				const el = [...textBody.querySelectorAll<HTMLElement>('sup[data-crumb]')].find((x) => x.getBoundingClientRect().top >= top);
+				if (el) keep = { el, y: el.getBoundingClientRect().top - top };
+			}
+			const closed = readClosed();
+			if (textBody?.offsetParent && closed.has('text')) textBody.dataset.top = String(textBody.scrollTop);
+			closedCols.clear();
+			for (const el of colEls) {
+				const off = !!el.dataset.key && closed.has(el.dataset.key);
+				el.classList.toggle('closed', off);
+				if (off) closedCols.add(Number(el.dataset.col));
+			}
+			// Saved order (by column key); columns not in it keep their place.
+			const saved: string[] = (() => {
+				try {
+					return JSON.parse(localStorage.getItem(ORDER_KEY) ?? '[]');
+				} catch {
+					return [];
+				}
+			})();
+			const rank = (el: HTMLElement) => {
+				const i = saved.indexOf(el.dataset.key!);
+				return i < 0 ? 1000 + Number(el.dataset.col) : i;
+			};
+			const visual = [...colEls].sort((a, b) => rank(a) - rank(b) || Number(a.dataset.col) - Number(b.dataset.col));
+			visual.forEach((el, i) => (el.style.order = String(i)));
+			// The timeline can run across the bottom of the page instead of being a column.
+			const flat = localStorage.getItem(HORIZ_KEY) === '1';
+			sideways.clear();
+			for (const el of colEls) {
+				const on = flat && el.dataset.kind === 'time';
+				el.classList.toggle('horizontal', on);
+				if (on) sideways.add(Number(el.dataset.col));
+			}
+			const bottom = colEls.find((el) => el.classList.contains('horizontal'));
+			grid.classList.toggle('has-bottom', !!bottom);
+			grid.classList.toggle('bottom-closed', !!bottom?.classList.contains('closed'));
+			grid.style.gridTemplateColumns = visual
+				.filter((el) => !el.classList.contains('horizontal'))
+				.map((el) => (el.classList.contains('closed') ? '1.3rem' : `minmax(0,${el.dataset.w}fr)`))
+				.join(' ');
+			if (bottom && !first) for (const tb of bottom.querySelectorAll<HTMLElement>('.col-body')) ticksSoon(tb);
+			if (!first) {
+				if (keep && textBody) textBody.scrollTop += keep.el.getBoundingClientRect().top - textBody.getBoundingClientRect().top - keep.y;
+				// Coming back after being minimized, the text returns to where it was.
+				if (textBody?.offsetParent && textBody.dataset.top) {
+					textBody.scrollTop = Number(textBody.dataset.top);
+					delete textBody.dataset.top;
+				}
+				align();
+				if (!closed.has('text')) {
+					leader = Number(root.querySelector<HTMLElement>('.column-text')!.dataset.col);
+					leaderDelta = 0;
+					follow();
+				}
+			}
+		}
+		const setClosed = (key: string, off: boolean) => {
+			const closed = readClosed();
+			if (off) closed.add(key);
+			else closed.delete(key);
+			localStorage.setItem(CLOSED_KEY, JSON.stringify([...closed]));
+			window.dispatchEvent(new Event('rfr:columns-changed'));
+		};
+		root.addEventListener('click', (e) => {
+			const b = (e.target as HTMLElement).closest<HTMLElement>('[data-close], [data-open]');
+			const key = b?.closest<HTMLElement>('.column')?.dataset.key;
+			if (b && key) setClosed(key, b.dataset.close !== undefined);
+		});
+		window.addEventListener('rfr:columns-changed', () => applyClosed());
+		applyClosed(true);
+
+		// Drag a column's header (or its minimized tab) onto another column to move it there.
+		let dragKey: string | null = null;
+		root.addEventListener('dragstart', (e) => {
+			const h = (e.target as HTMLElement).closest<HTMLElement>('.crumb-top, .col-tab');
+			const col = h?.closest<HTMLElement>('.column');
+			if (!h || !col) return;
+			dragKey = col.dataset.key!;
+			e.dataTransfer?.setData('text/plain', dragKey);
+			if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+			col.classList.add('moving');
+		});
+		root.addEventListener('dragend', () => {
+			dragKey = null;
+			root.querySelectorAll('.moving, .drop-before, .drop-after').forEach((x) => x.classList.remove('moving', 'drop-before', 'drop-after'));
+		});
+		const dropSide = (e: DragEvent) => {
+			const col = (e.target as HTMLElement).closest<HTMLElement>('.columns > .column');
+			if (!col || !dragKey || col.dataset.key === dragKey) return null;
+			const r = col.getBoundingClientRect();
+			return { col, after: e.clientX > r.left + r.width / 2 };
+		};
+		root.addEventListener('dragover', (e) => {
+			const d = dropSide(e);
+			root.querySelectorAll('.drop-before, .drop-after').forEach((x) => x.classList.remove('drop-before', 'drop-after'));
+			if (!d) return;
+			e.preventDefault();
+			d.col.classList.add(d.after ? 'drop-after' : 'drop-before');
+		});
+		root.addEventListener('drop', (e) => {
+			const d = dropSide(e);
+			if (!d || !dragKey) return;
+			e.preventDefault();
+			const keys = [...colEls].sort((a, b) => Number(a.style.order) - Number(b.style.order)).map((x) => x.dataset.key!).filter((k) => k !== dragKey);
+			keys.splice(keys.indexOf(d.col.dataset.key!) + (d.after ? 1 : 0), 0, dragKey);
+			localStorage.setItem(ORDER_KEY, JSON.stringify(keys));
+			window.dispatchEvent(new Event('rfr:columns-changed'));
+		});
+
+		// Marks written in Markdown carry no tint: take the colour of the first relation that touches them.
+		for (const el of root.querySelectorAll<HTMLElement>('.mark[data-node]')) {
+			if (el.style.getPropertyValue('--tint')) continue;
+			const l = data.links.find((x) => x.from === el.dataset.node || x.to === el.dataset.node);
+			el.style.setProperty('--tint', l ? data.relations[l.type]?.color ?? 'var(--sl-color-accent)' : 'var(--sl-color-accent)');
+		}
+
+		// Text passages, marked words and time bars
+		for (const el of root.querySelectorAll<HTMLElement>('[data-node]')) {
+			const body = el.closest<HTMLElement>('.col-body')!;
+			const col = Number(el.closest<HTMLElement>('[data-col]')!.dataset.col);
+			const isMark = el.classList.contains('mark');
+			anchors.set(el.dataset.node!, {
+				rect: () => (isMark ? (el.getClientRects()[0] ?? el.getBoundingClientRect()) : el.getBoundingClientRect()),
+				view: () => body.getBoundingClientRect(),
+				col,
+				el,
+				body,
+				highlight: (on) => el.classList.toggle('active', on),
+			});
+			bindHover(el, el.dataset.node!);
+		}
+
+		// Verse-level ghost links: each English verse number follows its Hebrew/Greek verse number (no line drawn).
+		const srcVerse = new Map<string, HTMLElement>();
+		for (const el of root.querySelectorAll<HTMLElement>('[data-vxs]')) if (!srcVerse.has(el.dataset.vxs!)) srcVerse.set(el.dataset.vxs!, el);
+		for (const el of root.querySelectorAll<HTMLElement>('[data-vx]')) {
+			const k = el.dataset.vx!;
+			const other = srcVerse.get(k);
+			if (!other || anchors.has(`vx:${k}`)) continue;
+			for (const [id, e] of [
+				[`vx:${k}`, el],
+				[`vxs:${k}`, other],
+			] as const) {
+				const body = e.closest<HTMLElement>('.col-body')!;
+				anchors.set(id, { rect: () => e.getBoundingClientRect(), view: () => body.getBoundingClientRect(), col: colOfEl(e), highlight: () => {}, el: e, body });
+			}
+			allLinks.push({ from: `vx:${k}`, to: `vxs:${k}` });
+		}
+
+		// Cross-references (OpenBible.info): loaded per book, one card per English verse, linked to it by a line.
+		for (const content of root.querySelectorAll<HTMLElement>('[data-xref]')) {
+			const books: string[] = JSON.parse(content.dataset.xref!);
+			const col = colOfEl(content);
+			const body = content.closest<HTMLElement>('.col-body')!;
+			Promise.all(books.map((b) => fetchJson<XrefFile>(`lex:xref/${bookSlugOf(b)}`, `xref/${bookSlugOf(b)}.json`))).then((files) => {
+				const byBook = new Map(books.map((b, i) => [b, files[i]]));
+				const frag = document.createDocumentFragment();
+				const seen = new Set<string>();
+				for (const sup of root.querySelectorAll<HTMLElement>('.column-text [data-vx]')) {
+					const k = sup.dataset.vx!;
+					if (seen.has(k)) continue;
+					seen.add(k);
+					const [book, c, v] = splitKey(k);
+					const refs = byBook.get(book)?.[`${c}:${v}`];
+					if (!refs?.length) continue;
+					const art = document.createElement('article');
+					art.className = 'node text-node xref-node';
+					art.dataset.node = `xr:${k}`;
+					art.dataset.crumb = `${book} › ${c} › ${v}`;
+					const list = document.createElement('ul');
+					for (const [tb, tc, tv, zc, zv, votes, text] of refs) {
+						const li = document.createElement('li');
+						const a = document.createElement('a');
+						a.href = `${BASE}bible/${bookSlugOf(tb)}/#c${tc}v${tv}`;
+						a.textContent = `${tb} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
+						a.title = `${votes} votes on OpenBible.info`;
+						li.title = text;
+						li.append(a, ' ', text);
+						list.append(li);
+					}
+					const num = document.createElement('sup');
+					num.textContent = `${c}:${v}`;
+					list.firstElementChild!.prepend(num, ' ');
+					art.append(list);
+					frag.append(art);
+					const from = `xv:${k}`;
+					const textBody = sup.closest<HTMLElement>('.col-body')!;
+					anchors.set(from, { rect: () => sup.getBoundingClientRect(), view: () => textBody.getBoundingClientRect(), col: colOfEl(sup), highlight: (on) => sup.classList.toggle('target', on), el: sup, body: textBody });
+					anchors.set(art.dataset.node, {
+						rect: () => art.getBoundingClientRect(),
+						view: () => body.getBoundingClientRect(),
+						col,
+						el: art,
+						body,
+						highlight: (on) => art.classList.toggle('active', on),
+					});
+					const link = { from, to: art.dataset.node, type: 'cross-reference', note: '' };
+					data.links.push(link);
+					allLinks.push(link);
+				}
+				content.append(frag);
+				for (const art of content.querySelectorAll<HTMLElement>('.xref-node')) bindHover(art, art.dataset.node!);
+				const foot = content.closest('.column')!.querySelector<HTMLElement>('.crumb-bottom .ct');
+				if (!content.childElementCount && foot) foot.textContent = 'no cross-references';
+				align();
+				// bring the new column to where the text is
+				leader = Number(root.querySelector<HTMLElement>('.column-text')!.dataset.col);
+				leaderDelta = 0;
+				follow();
+			});
+		}
+
+		// Each chapter's timeline heading follows the first passage of that chapter (no line drawn).
+		for (const h of root.querySelectorAll<HTMLElement>('[data-tg]')) {
+			const first = root.querySelector<HTMLElement>(`.column-text [data-node^="c${h.dataset.tg}s"]`);
+			if (!first) continue;
+			const body = h.closest<HTMLElement>('.col-body')!;
+			anchors.set(`tg:${h.dataset.tg}`, { rect: () => h.getBoundingClientRect(), view: () => body.getBoundingClientRect(), col: colOfEl(h), highlight: () => {}, el: h, body });
+			allLinks.push({ from: first.dataset.node!, to: `tg:${h.dataset.tg}` });
+		}
+
+		// Maps: endpoints follow the feature as the map pans and zooms. On a book surface, a map shows
+		// only the places of the chapters visible in the first text column (mythical for some chapters).
+		const maps = new Map<number, L.Map>();
+		const mapUpdaters: ((r: [number, number] | undefined) => void)[] = [];
+		for (const el of root.querySelectorAll<HTMLElement>('[data-map]')) {
+			const cfg = data.maps[el.dataset.map!];
+			const col = colOfEl(el);
+			const byChapter = cfg.items.some((i) => i.chapters);
+			let mythic = cfg.style === 'mythic';
+			const map = L.map(el, { zoomSnap: 0.25 });
+			const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+				maxZoom: 18,
+				attribution: '&copy; OpenStreetMap contributors',
+			});
+			const layers = new Map<string, L.Path>();
+			const styleOf = (m: boolean) =>
+				m ? { color: '#8a5a2b', fillColor: '#c9a46a', fillOpacity: 0.9, weight: 3, radius: 6 } : { color: '#4263eb', weight: 4, radius: 7 };
+			for (const item of cfg.items) {
+				const m = item.mythic ?? mythic;
+				const layer = item.path.length === 1 ? L.circleMarker(item.path[0], styleOf(m)) : L.polyline(item.path, styleOf(m));
+				layer.bindTooltip(item.label, { permanent: true, direction: 'right', className: m ? 'mythic-label' : 'poi-label' });
+				let bound = false;
+				layer.on('add', () => {
+					const e = layer.getElement();
+					if (e && !bound) (bound = true), bindHover(e, item.id);
+				});
+				layers.set(item.id, layer);
+				anchors.set(item.id, {
+					rect: () => {
+						const ll = layer instanceof L.Polyline ? layer.getCenter() : (layer as L.CircleMarker).getLatLng();
+						const p = map.latLngToContainerPoint(ll);
+						const box = el.getBoundingClientRect();
+						return new DOMRect(box.left + p.x - 5, box.top + p.y - 5, 10, 10);
+					},
+					view: () => el.getBoundingClientRect(),
+					col,
+					highlight: (on) => layer.setStyle({ weight: on ? 7 : m ? 3 : 4 }),
+					hidden: () => !map.hasLayer(layer),
+				});
+			}
+			// Fit the shown items; mythic labels sit to the right, so leave room there (at most 40% of the width).
+			const fit = () => {
+				const w = el.clientWidth;
+				const shown = cfg.items.filter((i) => map.hasLayer(layers.get(i.id)!));
+				if (w < 20 || !shown.length) return;
+				const bounds = L.latLngBounds(shown.flatMap((i) => i.path));
+				map.fitBounds(bounds, mythic ? { paddingTopLeft: [Math.min(24, w * 0.1), 24], paddingBottomRight: [Math.min(120, w * 0.4), 24], maxZoom: 7 } : { padding: [24, 24], maxZoom: 9 });
+			};
+			const setMode = (m: boolean) => {
+				mythic = m;
+				el.classList.toggle('mythic', m);
+				if (m) tiles.remove();
+				else if (!map.hasLayer(tiles)) tiles.addTo(map);
+			};
+			let shownKey = '';
+			const show = (from: number, to: number) => {
+				const key = `${from}-${to}`;
+				if (key === shownKey) return;
+				shownKey = key;
+				setMode(cfg.mythicChapters.includes(from));
+				for (const item of cfg.items) {
+					const on = (item.mythic ?? false) === mythic && item.chapters!.some((c) => c >= from && c <= to);
+					const layer = layers.get(item.id)!;
+					if (on && !map.hasLayer(layer)) layer.addTo(map);
+					if (!on && map.hasLayer(layer)) layer.remove();
+				}
+				const head = el.closest('.column')!.querySelector<HTMLElement>('.crumb-top .ct');
+				const n = cfg.items.filter((i) => map.hasLayer(layers.get(i.id)!)).length;
+				const prefix = el.closest('.column')!.querySelector<HTMLElement>('.crumb-top')?.dataset.prefix;
+				if (head) head.textContent = `${prefix ? `${prefix} › ` : ''}${bookName()} ${from === to ? from : `${from}–${to}`}`;
+				const foot = el.closest('.column')!.querySelector<HTMLElement>('.crumb-bottom .ct');
+				if (foot) foot.textContent = n ? `${n} ${n === 1 ? 'place' : 'places'}${mythic ? ' · mythical map' : ''}` : 'no places named here';
+				fit();
+			};
+			if (byChapter) {
+				map.setView([31.5, 35.5], 5);
+				mapUpdaters.push((r) => r && show(r[0], r[1]));
+			} else {
+				setMode(mythic);
+				for (const layer of layers.values()) layer.addTo(map);
+				fit();
+			}
+			// Refit on resize until the reader moves the map themselves.
+			let userMoved = false;
+			for (const ev of ['mousedown', 'wheel', 'touchstart', 'keydown']) el.addEventListener(ev, () => (userMoved = true), { passive: true });
+			maps.set(col, map);
+			map.on('move zoom resize', schedule);
+			new ResizeObserver(() => {
+				map.invalidateSize();
+				if (!userMoved) fit();
+			}).observe(el);
+		}
+
+		// ---- Breadcrumbs: each column's header shows its first fully visible item, the footer its last ----
+		type Pos = { el: HTMLElement; top: number; bottom: number };
+		const crumbCache = new Map<HTMLElement, Pos[]>();
+		const positions = (body: HTMLElement) => {
+			let list = crumbCache.get(body);
+			if (!list) {
+				const b = body.getBoundingClientRect();
+				list = [...body.querySelectorAll<HTMLElement>('[data-crumb]')]
+					.map((el) => {
+						const r = el.getBoundingClientRect();
+						return { el, top: r.top - b.top + body.scrollTop, bottom: r.bottom - b.top + body.scrollTop };
+					})
+					.sort((x, y) => x.top - y.top);
+				crumbCache.set(body, list);
+			}
+			return list;
+		};
+		// Where each anchored element sits inside its column's content (cleared when the layout changes).
+		const offCache = new Map<HTMLElement, [number, number]>();
+		const invalidateCrumbs = () => (crumbCache.clear(), offCache.clear());
+		/** False only when the anchor is surely outside its column's visible area (with some slack). */
+		function maybeVisible(a: Anchor, slack = 40) {
+			if (!a.el || !a.body) return true;
+			let o = offCache.get(a.el);
+			if (!o) {
+				const b = a.body.getBoundingClientRect();
+				const r = a.el.getBoundingClientRect();
+				o = [r.top - b.top + a.body.scrollTop, r.bottom - b.top + a.body.scrollTop];
+				offCache.set(a.el, o);
+			}
+			const top = a.body.scrollTop;
+			return o[1] >= top - slack && o[0] <= top + a.body.clientHeight + slack;
+		}
+		/** First and last fully visible crumb elements of a column body. */
+		function visibleRange(body: HTMLElement): [Pos, Pos] | undefined {
+			const list = positions(body);
+			if (!list.length) return undefined;
+			const top = body.scrollTop - 1;
+			const bottom = body.scrollTop + body.clientHeight + 1;
+			let lo = 0;
+			let hi = list.length;
+			while (lo < hi) {
+				const mid = (lo + hi) >> 1;
+				if (list[mid].top < top) lo = mid + 1;
+				else hi = mid;
+			}
+			const first = list[Math.min(lo, list.length - 1)];
+			let last = first;
+			for (let k = lo; k < list.length && list[k].top <= bottom; k++) if (list[k].bottom <= bottom) last = list[k];
+			return [first, last];
+		}
+		function bookName() {
+			const any = root.querySelector<HTMLElement>('.column-text [data-crumb]');
+			return any?.dataset.crumb!.split(' › ')[0] ?? '';
+		}
+		function visibleChapters(): [number, number] | undefined {
+			const body = root.querySelector<HTMLElement>('.column-text .col-body');
+			const r = body && visibleRange(body);
+			if (!r) return undefined;
+			const ch = (p: Pos) => Number(p.el.dataset.crumb!.split(' › ')[1]);
+			return [ch(r[0]), ch(r[1])];
+		}
+		// ---- Counts: how many cross-references, places and events belong to the text now shown ----
+		const counted = colEls.filter((el) => el.querySelector('.cnt'));
+		const weight = new Map<string, number>();
+		const weightOf = (id: string, a: Anchor) => {
+			let w = weight.get(id);
+			if (w === undefined) {
+				w = a.el?.classList.contains('xref-node') ? a.el.querySelectorAll('li').length : 1;
+				if (a.el?.isConnected) weight.set(id, w);
+			}
+			return w;
+		};
+		function counts() {
+			const textCol = colEls.find((el) => el.dataset.key === 'text');
+			if (!counted.length || !textCol || textCol.classList.contains('closed')) return;
+			const tc = Number(textCol.dataset.col);
+			const seen = new Map<number, Set<string>>(counted.map((el) => [Number(el.dataset.col), new Set()]));
+			const n = new Map<number, number>(counted.map((el) => [Number(el.dataset.col), 0]));
+			for (const l of data.links) {
+				for (const [x, y] of [
+					[l.from, l.to],
+					[l.to, l.from],
+				]) {
+					const A = anchors.get(x);
+					if (!A || A.col !== tc) continue;
+					const B = anchors.get(y);
+					const set = B && seen.get(B.col);
+					if (!B || !set || set.has(y) || !strictlyVisible(A)) continue;
+					set.add(y);
+					n.set(B.col, n.get(B.col)! + weightOf(y, B));
+				}
+			}
+			for (const el of counted) {
+				const v = String(n.get(Number(el.dataset.col)) ?? 0);
+				const c = el.querySelector<HTMLElement>('.cnt')!;
+				if (c.textContent !== v) {
+					c.textContent = v;
+					el.querySelector<HTMLElement>('.col-tab')!.textContent = `${el.dataset.title} · ${v}`;
+				}
+			}
+		}
+		/** The anchor's centre lies inside its column's visible area (cached offsets, no layout). */
+		function strictlyVisible(a: Anchor) {
+			if (!a.el || !a.body) return true;
+			if (!maybeVisible(a, 0)) return false;
+			const o = offCache.get(a.el);
+			if (!o) return true;
+			const mid = (o[0] + o[1]) / 2;
+			return mid >= a.body.scrollTop && mid <= a.body.scrollTop + a.body.clientHeight;
+		}
+
+		/** First and last fully visible items of a sideways column, left to right. */
+		function visibleAcross(body: HTMLElement): [Pos, Pos] | undefined {
+			const b = body.getBoundingClientRect();
+			const list = [...body.querySelectorAll<HTMLElement>('[data-crumb]')]
+				.map((el) => ({ el, r: el.getBoundingClientRect() }))
+				.filter(({ r }) => r.left >= b.left - 1 && r.left <= b.right)
+				.sort((x, y) => x.r.left - y.r.left);
+			if (!list.length) return undefined;
+			const p = (x: (typeof list)[number]) => ({ el: x.el, top: x.r.left, bottom: x.r.right });
+			return [p(list[0]), p(list[list.length - 1])];
+		}
+		/** The horizontal timeline scrolls sideways to the first event linked to the text now shown. */
+		let flatTarget = '';
+		function followAcross() {
+			if (!sideways.size) return;
+			const textCol = colEls.find((el) => el.dataset.key === 'text');
+			if (!textCol || textCol.classList.contains('closed')) return;
+			const tc = Number(textCol.dataset.col);
+			let best: { y: number; id: string; a: Anchor } | undefined;
+			for (const l of data.links) {
+				for (const [x, y] of [
+					[l.from, l.to],
+					[l.to, l.from],
+				]) {
+					const A = anchors.get(x);
+					const B = anchors.get(y);
+					if (!A || !B || A.col !== tc || !sideways.has(B.col) || !strictlyVisible(A)) continue;
+					const top = A.el ? (offCache.get(A.el)?.[0] ?? 0) : 0;
+					if (!best || top < best.y) best = { y: top, id: y, a: B };
+				}
+			}
+			if (!best || !best.a.el || !best.a.body) return;
+			// Re-aim when the target or the timeline's layout changes, not while the reader pans it by hand.
+			const key = `${best.id}:${best.a.body.scrollWidth}`;
+			if (key === flatTarget) return;
+			flatTarget = key;
+			const r = best.a.el.getBoundingClientRect();
+			const b = best.a.body.getBoundingClientRect();
+			if (r.left < b.left || r.right > b.right) best.a.body.scrollLeft += r.left - b.left - b.width / 4;
+		}
+
+		function crumbs() {
+			// Read all positions first, then write (each write would otherwise force a re-layout).
+			const texts: [HTMLElement, string][] = [];
+			for (const body of bodies) {
+				const col = body.closest<HTMLElement>('.column')!;
+				if (col.dataset.kind === 'map') continue;
+				const r = sideways.has(Number(col.dataset.col)) ? visibleAcross(body) : visibleRange(body);
+				// The original-language column names its language where the English names the book.
+				const { label, prefix } = col.querySelector<HTMLElement>('.crumb-top')!.dataset;
+				// The column's title leads its header (Cross-References, Timeline…); the original language replaces the book name.
+				const crumb = (p: Pos) =>
+					label ? p.el.dataset.crumb!.replace(/^[^›]+›/, `${label} ›`) : prefix ? `${prefix} › ${p.el.dataset.crumb!}` : p.el.dataset.crumb!;
+				texts.push([col.querySelector<HTMLElement>('.crumb-top .ct')!, r ? crumb(r[0]) : (prefix ?? '')]);
+				texts.push([col.querySelector<HTMLElement>('.crumb-bottom .ct')!, r ? (prefix ? r[1].el.dataset.crumb! : crumb(r[1])) : '']);
+			}
+			const chapters = visibleChapters();
+			for (const [el, text] of texts) if (el.textContent !== text) el.textContent = text;
+			counts();
+			followAcross();
+			// The address follows the first verse shown in the leading text column, so a reload or bookmark returns here.
+			const lead = bodies[0] && visibleRange(bodies[0])?.[0].el.dataset.anchor;
+			if (jumped && lead && lead !== hashNext && location.hash !== `#${lead}`) {
+				hashNext = lead;
+				clearTimeout(hashTimer);
+				hashTimer = setTimeout(() => {
+					history.replaceState(history.state, '', `#${lead}`);
+					hashNext = '';
+				}, 250);
+			}
+			// Maps follow the chapters shown in the main text (unless it is minimized).
+			if (!closedCols.has(Number(root.querySelector<HTMLElement>('.column-text')?.dataset.col))) for (const u of mapUpdaters) u(chapters);
+		}
+
+		// A verse link (#v12): scroll its column so the verse is near the top; the others follow.
+		const jump = () => {
+			let id = decodeURIComponent(location.hash.slice(1));
+			if (/^c\d+$/.test(id)) id += 'v1';
+			const target =
+				(id ? root.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(id)}"]`) : null) ??
+				(/^c\d+v\d+$/.test(id) ? root.querySelector<HTMLElement>(`[data-anchor^="${id.replace(/v\d+$/, 'v')}"]`) : null);
+			const body = target?.closest<HTMLElement>('.col-body');
+			if (!target || !body) return;
+			body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - 16;
+			root.querySelectorAll('.target').forEach((e) => e.classList.remove('target'));
+			target.classList.add('target');
+		};
+		setTimeout(() => {
+			jump();
+			jumped = true;
+		}, 50);
+		addEventListener('hashchange', jump);
+
+		// ---- Linked scrolling ----
+		// Any column you scroll leads; the other columns (and the map) move so the items
+		// linked to what is visible in the leading column sit level with it.
+		const colOf = (el: Element) => Number(el.closest<HTMLElement>('[data-col]')!.dataset.col);
+		const lockedUntil = new Map<number, number>();
+		const lastTop = new Map<number, number>();
+		let leader: number | null = null;
+		let leaderDelta = 0;
+		let followFrame = 0;
+		for (const body of bodies) {
+			const ci = colOf(body);
+			lastTop.set(ci, body.scrollTop);
+			body.addEventListener(
+				'scroll',
+				() => {
+					schedule();
+					const prev = lastTop.get(ci) ?? 0;
+					lastTop.set(ci, body.scrollTop);
+					if ((lockedUntil.get(ci) ?? 0) > performance.now()) return; // we moved it ourselves
+					if (leader !== ci) leaderDelta = 0;
+					leader = ci;
+					leaderDelta += body.scrollTop - prev;
+					if (!followFrame) followFrame = requestAnimationFrame(() => ((followFrame = 0), follow()));
+				},
+				{ passive: true },
+			);
+		}
+
+		function follow() {
+			if (leader === null) return;
+			// Breadth-first: columns linked to the leader follow it, then columns linked to those follow them.
+			const moved = new Map<number, number>([[leader, leaderDelta]]);
+			leaderDelta = 0;
+			let frontier = [leader];
+			while (frontier.length) {
+				const next: number[] = [];
+				for (const lc of frontier) for (const ci of followOne(lc, moved)) next.push(ci);
+				frontier = next;
+			}
+			schedule();
+		}
+
+		/**
+		 * Move every column not yet moved that links to column `lc`:
+		 * - if a linked pair is visible in `lc`, line up the pair nearest the middle of the view;
+		 * - otherwise scroll by the same amount `lc` just scrolled, so items arrive with their links.
+		 */
+		function followOne(lc: number, moved: Map<number, number>): number[] {
+			const lead = bodies.find((b) => colOf(b) === lc)!;
+			const view = lead.getBoundingClientRect();
+			const mid = view.top + view.height / 2;
+			const best = new Map<number, { dist: number; delta: number }>();
+			const linked = new Set<number>();
+			for (const l of allLinks) {
+				for (const [x, y] of [
+					[l.from, l.to],
+					[l.to, l.from],
+				]) {
+					const A = anchors.get(x);
+					const B = anchors.get(y);
+					if (!A || !B || A.col !== lc || moved.has(B.col) || A.hidden?.() || B.hidden?.() || closedCols.has(B.col) || sideways.has(B.col) || sideways.has(lc)) continue;
+					linked.add(B.col);
+					if (!maybeVisible(A, 0)) continue;
+					const ra = A.rect();
+					const ya = ra.top + ra.height / 2;
+					if (ya < view.top || ya > view.bottom) continue;
+					const rb = B.rect();
+					const dist = Math.abs(ya - mid);
+					const cur = best.get(B.col);
+					if (!cur || dist < cur.dist) best.set(B.col, { dist, delta: rb.top + rb.height / 2 - ya });
+				}
+			}
+			const out: number[] = [];
+			for (const ci of linked) {
+				const body = bodies.find((b) => colOf(b) === ci);
+				const map = maps.get(ci);
+				const aligned = best.get(ci);
+				const delta = aligned ? aligned.delta : map ? 0 : (moved.get(lc) ?? 0);
+				moved.set(ci, delta);
+				out.push(ci);
+				if (Math.abs(delta) < 1) continue;
+				lockedUntil.set(ci, performance.now() + 150);
+				if (map) map.panBy([0, delta], { animate: false });
+				else if (body) {
+					const before = body.scrollTop;
+					body.scrollTop += delta;
+					moved.set(ci, body.scrollTop - before);
+				}
+			}
+			return out;
+		}
+
+		// Clicking a mark, region or item brings what it links to into view in the other columns (both ways when zoomed).
+		root.addEventListener('click', (e) => {
+			const el = (e.target as HTMLElement).closest<HTMLElement>('.mark[data-node], .region[data-node]');
+			if (!el) return;
+			const id = el.dataset.node!;
+			const own = anchors.get(id)?.col;
+			for (const l of allLinks) {
+				const other = l.from === id ? l.to : l.to === id ? l.from : null;
+				const a = other ? anchors.get(other) : undefined;
+				if (!a?.el || !a.body || a.col === own || closedCols.has(a.col)) continue;
+				const r = a.el.getBoundingClientRect();
+				const b = a.body.getBoundingClientRect();
+				lockedUntil.set(a.col, performance.now() + 400);
+				a.body.scrollBy({ left: r.left + r.width / 2 - (b.left + b.width / 2), top: r.top + r.height / 2 - (b.top + b.height / 2), behavior: 'smooth' });
+			}
+		});
+
+		window.addEventListener(HIDDEN_EVENT, () => ((hidden = readHidden()), schedule()));
+
+		let tickFrame = 0;
+		const tickBodies = new Set<HTMLElement>();
+		// Timeline zoom
+		for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-zoom]')) {
+			btn.addEventListener('click', () => {
+				const col = btn.closest<HTMLElement>('.column')!;
+				const body = col.querySelector<HTMLElement>('.col-body')!;
+				if (col.dataset.kind === 'image') zoomImages(body, btn.dataset.zoom === '1' ? 1.5 : 1 / 1.5, body.clientWidth / 2, body.clientHeight / 2);
+				else zoomBy(body, btn.dataset.zoom === '1' ? 2 : 1 / 2, isFlat(body) ? body.clientWidth / 2 : body.clientHeight / 2);
+			});
+		}
+		// Images: zoom (buttons, or Ctrl/⌘ + wheel around the pointer) and drag to pan; linked lines follow.
+		function zoomImages(body: HTMLElement, factor: number, x: number, y: number) {
+			const content = body.querySelector<HTMLElement>('.col-content')!;
+			const z0 = Number(content.style.getPropertyValue('--img-zoom') || 1);
+			const z = Math.min(16, Math.max(0.3, z0 * factor));
+			const k = z / z0;
+			const sx = (body.scrollLeft + x) * k - x;
+			const sy = (body.scrollTop + y) * k - y;
+			content.style.setProperty('--img-zoom', String(z));
+			body.scrollLeft = sx;
+			body.scrollTop = sy;
+			invalidateCrumbs();
+			schedule();
+		}
+		for (const body of root.querySelectorAll<HTMLElement>('.column-image .col-body')) {
+			body.addEventListener(
+				'wheel',
+				(e) => {
+					if (!e.ctrlKey && !e.metaKey) return;
+					e.preventDefault();
+					const r = body.getBoundingClientRect();
+					zoomImages(body, Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+				},
+				{ passive: false },
+			);
+			let drag: { x: number; y: number; l: number; t: number } | null = null;
+			body.addEventListener('pointerdown', (e) => {
+				if ((e.target as HTMLElement).closest('.region') || e.button !== 0) return;
+				drag = { x: e.clientX, y: e.clientY, l: body.scrollLeft, t: body.scrollTop };
+				body.setPointerCapture(e.pointerId);
+				body.classList.add('dragging');
+			});
+			body.addEventListener('pointermove', (e) => {
+				if (!drag) return;
+				body.scrollLeft = drag.l - (e.clientX - drag.x);
+				body.scrollTop = drag.t - (e.clientY - drag.y);
+			});
+			const end = () => ((drag = null), body.classList.remove('dragging'));
+			body.addEventListener('pointerup', end);
+			body.addEventListener('pointercancel', end);
+			body.addEventListener('scroll', schedule, { passive: true });
+		}
+		// Ctrl/⌘ + wheel (or a pinch) over a timeline zooms around the pointer.
+		for (const body of root.querySelectorAll<HTMLElement>('.column-time .col-body')) {
+			body.addEventListener(
+				'wheel',
+				(e) => {
+					if (!e.ctrlKey && !e.metaKey) return;
+					e.preventDefault();
+					const r = body.getBoundingClientRect();
+					zoomBy(body, Math.exp(-e.deltaY * 0.01), isFlat(body) ? e.clientX - r.left : e.clientY - r.top);
+				},
+				{ passive: false },
+			);
+			body.addEventListener('scroll', () => ticksSoon(body), { passive: true });
+			ticksSoon(body);
+		}
+		/** Zoom a timeline column by `factor`, keeping the point `at` px from its top in place. */
+		function zoomBy(body: HTMLElement, factor: number, at: number) {
+			const z = Number(body.style.getPropertyValue('--zoom') || 1);
+			const next = Math.min(4096, Math.max(1 / 64, z * factor));
+			if (next === z) return;
+			const flat = isFlat(body);
+			const anchorFrac = flat ? (body.scrollLeft + at) / body.scrollWidth : (body.scrollTop + at) / body.scrollHeight;
+			body.style.setProperty('--zoom', String(next));
+			if (flat) body.scrollLeft = anchorFrac * body.scrollWidth - at;
+			else body.scrollTop = anchorFrac * body.scrollHeight - at;
+			invalidateCrumbs();
+			ticksSoon(body);
+			schedule();
+		}
+		// Time ticks are drawn only around the visible part, as finely as the zoom allows (about every 60px).
+		function isFlat(body: HTMLElement) {
+			return !!body.closest('.column.horizontal');
+		}
+		function ticksSoon(body: HTMLElement) {
+			tickBodies.add(body);
+			if (!tickFrame) tickFrame = requestAnimationFrame(() => ((tickFrame = 0), [...tickBodies].forEach(renderTicks), tickBodies.clear()));
+		}
+		function renderTicks(body: HTMLElement) {
+			const flat = isFlat(body);
+			const bb = body.getBoundingClientRect();
+			// Along the time axis: top/height in a column, left/width across the bottom.
+			const b = flat ? { top: bb.left, height: bb.width, bottom: bb.right } : bb;
+			const jobs: [HTMLElement, string][] = [];
+			for (const tl of body.querySelectorAll<HTMLElement>('.timeline')) {
+				const rr = tl.getBoundingClientRect();
+				const r = flat ? { top: rr.left, height: rr.width } : rr;
+				if (!r.height) continue;
+				const from = Math.max(0, b.top - b.height - r.top);
+				const to = Math.min(r.height, b.bottom + b.height - r.top);
+				if (to <= from) {
+					jobs.push([tl, '']);
+					continue;
+				}
+				const lo = Number(tl.dataset.lo);
+				const hi = Number(tl.dataset.hi);
+				const at = (px: number) => lo + (px / r.height) * (hi - lo);
+				const max = Math.max(1, Math.round((to - from) / 60));
+				const list =
+					tl.dataset.scale === 'relative'
+						? relativeTicks(at(from), at(to), tl.dataset.unit ?? '', max, tl.dataset.lang ?? 'en')
+						: calendarTicks(at(from), at(to), tl.dataset.lang ?? 'en', max);
+				jobs.push([tl, list.map((tk) => `<span class="tick" style="--a:${(((tk.ms - lo) / (hi - lo)) * 100).toFixed(4)}">${tk.label}</span>`).join('')]);
+			}
+			for (const [tl, html] of jobs) {
+				const box = tl.querySelector<HTMLElement>(':scope > .ticks')!;
+				if (box.dataset.html !== html) (box.innerHTML = html), (box.dataset.html = html);
+			}
+		}
+
+		function bindHover(el: Element, id: string) {
+			const on = (e: Event) => {
+				e.stopPropagation();
+				active = id;
+				schedule();
+			};
+			const off = () => ((active = null), schedule());
+			el.addEventListener('mouseenter', on);
+			el.addEventListener('mouseleave', off);
+			el.addEventListener('focus', on);
+			el.addEventListener('blur', off);
+		}
+
+		// ---- Place later text columns next to what they link to in earlier text columns ----
+		function align() {
+			// With the main text minimized there is nothing to line up against: keep the layout as it is.
+			if (colEls.find((el) => el.dataset.key === 'text')?.classList.contains('closed')) {
+				invalidateCrumbs();
+				schedule();
+				return;
+			}
+			// Chapter timelines: each group is at least as tall as its chapters' text, so scrolling stays in step.
+			const groups = [...root.querySelectorAll<HTMLElement>('.tl-group[data-tgc]')];
+			if (groups.length) {
+				const enBody = root.querySelector<HTMLElement>('.column-text .col-body')!;
+				const eb = enBody.getBoundingClientRect();
+				const yOf = (c: number) => {
+					const el = root.querySelector<HTMLElement>(`.column-text [data-node^="c${c}s"]`);
+					return el ? el.getBoundingClientRect().top - eb.top + enBody.scrollTop : undefined;
+				};
+				const ys = groups.map((g) => yOf(Number(g.dataset.tgc)));
+				const end = enBody.scrollHeight;
+				groups.forEach((g, k) => {
+					const y = ys[k];
+					const next = ys[k + 1] ?? end;
+					if (y === undefined) return;
+					// The group spans exactly the text of its chapters: its timeline fills what the heading leaves.
+					const span = Math.max(0, next - y);
+					const head = g.querySelector<HTMLElement>('.tl-head')?.offsetHeight ?? 0;
+					g.querySelector<HTMLElement>('.timeline')?.style.setProperty('--hv', `${Math.max(96, span - head - 24)}px`);
+					g.style.height = `calc(${span}px * var(--zoom, 1))`;
+					if (k === 0 && y !== undefined) g.style.marginTop = `${y}px`;
+				});
+			}
+			const textCols = [...root.querySelectorAll<HTMLElement>('.column-text, .column-original, .column-xref')];
+			const linked = new Map<string, string[]>();
+			for (const l of allLinks) {
+				(linked.get(l.from) ?? linked.set(l.from, []).get(l.from)!).push(l.to);
+				(linked.get(l.to) ?? linked.set(l.to, []).get(l.to)!).push(l.from);
+			}
+			const textColIdx = new Set(textCols.map((c) => Number(c.dataset.col)));
+			for (const colEl of textCols.slice(1)) {
+				const ci = Number(colEl.dataset.col);
+				const content = colEl.querySelector<HTMLElement>('.col-content')!;
+				const items = [...content.querySelectorAll<HTMLElement>(':scope > .text-node')];
+				const placed = items.map((item, order) => {
+					const ids = [item.dataset.node!, ...[...item.querySelectorAll<HTMLElement>('.mark')].map((m) => m.dataset.node!)];
+					let target = Infinity;
+					for (const mine of ids) {
+						for (const other of linked.get(mine) ?? []) {
+							const a = anchors.get(other);
+							if (!a || a.col >= ci || !textColIdx.has(a.col)) continue;
+							const otherBody = root.querySelector<HTMLElement>(`[data-col="${a.col}"] .col-body`)!;
+							// where the other end sits in its column's content, minus where my end sits inside my item
+							const otherY = a.rect().top - otherBody.getBoundingClientRect().top + otherBody.scrollTop;
+							const mineEl = mine === item.dataset.node ? item : item.querySelector<HTMLElement>(`[data-node="${mine}"]`)!;
+							const offset = mineEl === item ? 0 : mineEl.getBoundingClientRect().top - item.getBoundingClientRect().top;
+							target = Math.min(target, otherY - offset);
+						}
+					}
+					return { item, order, target };
+				});
+				placed.sort((a, b) => a.target - b.target || a.order - b.order);
+				let y = 0;
+				for (const p of placed) {
+					const top = Number.isFinite(p.target) ? Math.max(y, p.target) : y;
+					p.item.style.top = `${top}px`;
+					y = top + p.item.offsetHeight + (colEl.classList.contains('column-xref') ? 4 : 16);
+				}
+				// room below so this column can keep moving with the leading column past its last item
+				const lead = root.querySelector<HTMLElement>(`[data-col="${textCols[0].dataset.col}"] .col-body`)!;
+				content.style.height = `${Math.max(y, lead.scrollHeight) + colEl.querySelector<HTMLElement>('.col-body')!.clientHeight / 2}px`;
+				content.classList.add('aligned');
+			}
+			invalidateCrumbs();
+			schedule();
+		}
+
+		let litBefore: Anchor[] = [];
+		function draw() {
+			const crowded = data.links.length > 200;
+			crumbs();
+			const box = root.getBoundingClientRect();
+			svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+			for (const a of litBefore) a.highlight(false);
+			// Read every position first, then touch the DOM once: interleaving would re-layout the page per link.
+			const out: SVGPathElement[] = [];
+			const lit: Anchor[] = [];
+
+			for (const link of data.links) {
+				if (hidden.has(link.type)) continue;
+				const rel = data.relations[link.type];
+				const A = anchors.get(link.from);
+				const B = anchors.get(link.to);
+				if (!A || !B || A.hidden?.() || B.hidden?.() || closedCols.has(A.col) || closedCols.has(B.col)) continue;
+				if (!maybeVisible(A) && !maybeVisible(B)) continue;
+				const a = clamp(A, box);
+				const b = clamp(B, box);
+				// On big surfaces (whole books) draw only links whose two ends are on screen.
+				if (a.off && b.off) continue;
+				if (crowded && (a.off || b.off)) continue;
+				const touches = active !== null && (link.from === active || link.to === active);
+				if (touches) lit.push(A, B);
+				const path = document.createElementNS(SVG, 'path');
+				path.setAttribute(
+					'd',
+					link.from === link.to ? loop(a.r) : sideways.has(A.col) || sideways.has(B.col) ? down(a.r, b.r) : curve(a.r, b.r, A.col, B.col),
+				);
+				path.setAttribute('stroke', rel.color);
+				const cls = [active === null ? '' : touches ? 'on' : 'dim', a.off || b.off ? 'off' : ''].join(' ').trim();
+				if (cls) path.setAttribute('class', cls);
+				if (rel.directional) path.setAttribute('marker-end', `url(#arrow-${link.type})`);
+				const title = document.createElementNS(SVG, 'title');
+				title.textContent = rel.label + (link.note ? ` — ${link.note}` : '');
+				path.append(title);
+				out.push(path);
+			}
+			svg.replaceChildren(markers(), ...out);
+			for (const a of lit) a.highlight(true);
+			litBefore = lit;
+		}
+
+		function markers() {
+			const defs = document.createElementNS(SVG, 'defs');
+			for (const [id, rel] of Object.entries(data.relations)) {
+				const m = document.createElementNS(SVG, 'marker');
+				for (const [k, v] of Object.entries({
+					id: `arrow-${id}`,
+					viewBox: '0 0 10 10',
+					refX: '9',
+					refY: '5',
+					markerWidth: '7',
+					markerHeight: '7',
+					orient: 'auto-start-reverse',
+				}))
+					m.setAttribute(k, v);
+				const p = document.createElementNS(SVG, 'path');
+				p.setAttribute('d', 'M0,0 L10,5 L0,10 z');
+				p.setAttribute('fill', rel.color);
+				m.append(p);
+				defs.append(m);
+			}
+			return defs;
+		}
+
+		new ResizeObserver(align).observe(root);
+		document.fonts?.ready.then(() => {
+			align();
+			leader = 0;
+			follow();
+		});
+		window.addEventListener('resize', schedule);
+		window.addEventListener('scroll', schedule, { passive: true });
+		align();
+	}
+
+	/** The anchor's rect relative to the surface, clamped to its column's visible area. */
+	function clamp(a: Anchor, box: DOMRect) {
+		const r = a.rect();
+		const v = a.view();
+		const cy = r.top + r.height / 2;
+		const off = cy < v.top || cy > v.bottom;
+		const y = Math.min(Math.max(cy, v.top), v.bottom);
+		const h = off ? 0 : r.height;
+		return { r: new DOMRect(r.left - box.left, y - h / 2 - box.top, r.width, h), off };
+	}
+
+	/** Bezier between two rects: facing edges across columns, a side bulge within one column. */
+	function curve(a: DOMRect, b: DOMRect, ca: number, cb: number) {
+		const ay = a.top + a.height / 2;
+		const by = b.top + b.height / 2;
+		if (ca === cb) {
+			const x1 = a.right;
+			const x2 = b.right;
+			const bulge = Math.max(x1, x2) + 30 + Math.min(Math.abs(by - ay) * 0.15, 60);
+			return `M${x1},${ay} C${bulge},${ay} ${bulge},${by} ${x2},${by}`;
+		}
+		const forward = a.left + a.width / 2 < b.left + b.width / 2;
+		const x1 = forward ? a.right : a.left;
+		const x2 = forward ? b.left : b.right;
+		const dx = (x2 - x1) / 2;
+		return `M${x1},${ay} C${x1 + dx},${ay} ${x2 - dx},${by} ${x2},${by}`;
+	}
+
+	/** Bezier between an item above and one below (to the timeline across the bottom). */
+	function down(a: DOMRect, b: DOMRect) {
+		const [u, l] = a.top <= b.top ? [a, b] : [b, a];
+		const x1 = u.left + u.width / 2;
+		const y1 = u.bottom;
+		const x2 = l.left + l.width / 2;
+		const y2 = l.top;
+		const dy = (y2 - y1) / 2;
+		return `M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}`;
+	}
+
+	/** A self-link: a loop out of the top edge and back into the right edge. */
+	function loop(a: DOMRect) {
+		const x = a.right - 12;
+		const y = a.top + Math.min(10, a.height / 2);
+		return `M${x},${a.top} C${x},${a.top - 40} ${a.right + 40},${y} ${a.right},${y}`;
+	}
+</script>
+
+<style>
+	.study-surface {
+		position: relative;
+		height: calc(100dvh - var(--sl-nav-height) - 0.5rem);
+		min-height: 28rem;
+		margin-top: 0.5rem;
+	}
+	.columns {
+		display: grid;
+		gap: 0.9rem;
+		height: 100%;
+	}
+	.column {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+	.column.closed > :not(.col-tab),
+	.column:not(.closed) > .col-tab {
+		display: none;
+	}
+	/* Timeline across the bottom of the page */
+	.columns.has-bottom {
+		grid-template-rows: minmax(0, 1fr) minmax(9rem, 30%);
+	}
+	.columns.has-bottom.bottom-closed {
+		grid-template-rows: minmax(0, 1fr) 1.6rem;
+	}
+	.column.horizontal {
+		grid-row: 2;
+		grid-column: 1 / -1;
+		min-width: 0;
+	}
+	.column.horizontal .col-tab {
+		writing-mode: horizontal-tb;
+		width: 100%;
+		height: 1.5rem;
+		padding: 0 0.5rem;
+	}
+	.column.horizontal .col-body {
+		overflow: auto;
+	}
+	.column.horizontal .col-body:has(> .tl-group) {
+		display: flex;
+		align-items: flex-start;
+		gap: 1rem;
+	}
+	.column.horizontal .col-content {
+		display: flex;
+		align-items: flex-start;
+		gap: 1rem;
+		width: max-content;
+		min-width: 100%;
+	}
+	.column.horizontal .tl-group {
+		flex: none;
+		height: auto !important;
+		margin-top: 0 !important;
+	}
+	.column.horizontal .tl-head {
+		margin: 0 0 0.25rem;
+	}
+	.column.horizontal .timeline {
+		width: calc(clamp(14rem, var(--h), 40rem) * var(--zoom, 1));
+		min-width: 6rem;
+		height: calc(var(--lanes) * 1.45rem + 0.4rem);
+		margin: 1.4rem 0 0;
+		border-left: none;
+		border-top: 2px solid var(--sl-color-gray-5);
+	}
+	.column.horizontal .ticks :global(.tick) {
+		top: -1.35rem;
+		left: calc(var(--a) * 1%);
+		width: auto;
+		transform: translateX(-50%);
+		text-align: center;
+	}
+	.column.horizontal .time-node {
+		top: calc(0.3rem + var(--lane) * 1.45rem);
+		left: calc(var(--a) * 1%);
+		height: 1.15rem;
+		width: calc(var(--len) * 1%);
+		min-height: 0;
+		min-width: 0.8rem;
+	}
+	.column.horizontal .time-node .label {
+		writing-mode: horizontal-tb;
+		display: inline-block;
+		vertical-align: top;
+		margin: 0 0 0 0.3rem;
+		top: auto;
+		left: 0.3rem;
+		width: auto;
+		max-width: max(calc(100% - 0.6rem), 9rem);
+		max-height: none;
+	}
+	.tl-flip {
+		flex: none;
+		width: 1.3rem;
+		height: 1.3rem;
+		padding: 0;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.35rem;
+		background: var(--sl-color-bg);
+		color: var(--sl-color-text);
+		cursor: pointer;
+		line-height: 1;
+	}
+	.cnt {
+		flex: none;
+		min-width: 1.3rem;
+		padding: 0 0.3rem;
+		border-radius: 0.6rem;
+		background: var(--sl-color-gray-6);
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-xs);
+		text-align: center;
+		line-height: 1.3rem;
+	}
+	.cnt:empty {
+		display: none;
+	}
+	.crumb-top {
+		cursor: grab;
+	}
+	.column.moving {
+		opacity: 0.5;
+	}
+	.column.drop-before {
+		box-shadow: inset 3px 0 0 var(--sl-color-accent);
+	}
+	.column.drop-after {
+		box-shadow: inset -3px 0 0 var(--sl-color-accent);
+	}
+	.col-tab {
+		writing-mode: vertical-rl;
+		height: 100%;
+		width: 1.3rem;
+		padding: 0.5rem 0;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.35rem;
+		background: var(--sl-color-gray-7, var(--sl-color-bg));
+		color: var(--sl-color-gray-2);
+		font: inherit;
+		font-size: var(--sl-text-xs);
+		text-align: start;
+		white-space: nowrap;
+		overflow: hidden;
+		cursor: pointer;
+	}
+	.col-tab:hover,
+	.col-x:hover {
+		color: var(--sl-color-accent);
+	}
+	.col-x {
+		flex: none;
+		width: 1.2rem;
+		height: 1.2rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--sl-color-gray-3);
+		font-size: 1rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.zoom {
+		float: right;
+		display: inline-flex;
+		gap: 0.25rem;
+	}
+	.zoom button {
+		width: 1.3rem;
+		height: 1.3rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.35rem;
+		background: var(--sl-color-bg);
+		color: var(--sl-color-text);
+		cursor: pointer;
+		line-height: 1;
+	}
+	/* Breadcrumbs: first fully visible item above the column, last one below it. */
+	.crumb {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		height: 1.6rem;
+		contain: strict;
+		padding: 0 0.25rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+	}
+	.crumb .ct {
+		flex: 1;
+		min-width: 0;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.crumb-bottom {
+		border-top: 1px solid var(--sl-color-gray-6);
+	}
+	.tl-head {
+		margin: 1.25rem 0 0.25rem;
+		font-size: var(--sl-text-xs);
+		font-weight: 600;
+		color: var(--sl-color-gray-2);
+	}
+	.tl-head:first-child {
+		margin-top: 0.5rem;
+	}
+	.book-nav {
+		display: block;
+		margin: 1rem 0;
+		padding: 0.6rem 0.8rem;
+		border: 1px dashed var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		text-decoration: none;
+		font-weight: 600;
+	}
+	.col-body {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		border-top: 1px solid var(--sl-color-gray-6);
+		padding-top: 0.5rem;
+	}
+	.column-map .col-body {
+		overflow: hidden;
+	}
+	.col-content {
+		position: relative;
+	}
+	.col-content.aligned > .text-node {
+		position: absolute;
+		left: 0;
+		right: 0.25rem;
+		margin: 0;
+	}
+	.node {
+		transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+	}
+	.text-node {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		background: var(--sl-color-bg);
+		padding: 0.75rem 1rem;
+		margin: 0 0.25rem 1.5rem 0;
+		font-size: var(--sl-text-sm);
+	}
+	.text-node.active {
+		border-color: var(--sl-color-accent);
+		box-shadow: 0 0 0 2px var(--sl-color-accent-low);
+	}
+	.text-node h3 {
+		font-size: var(--sl-text-base);
+		margin: 0 0 0.2rem;
+	}
+	.text-node .ref {
+		margin: 0 0 0.4rem;
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+	}
+	.text-node .verses {
+		margin: 0 0 0.4rem;
+	}
+	/* Aligned words: hovering one highlights its counterpart in the other language. */
+	.w {
+		border-radius: 0.3em;
+		transition: background-color 0.1s;
+	}
+	.original .w,
+	.original .o {
+		cursor: help;
+	}
+	/* Cards are built on the page, so their styles must be global. */
+	.column-xref :global(.xref-node) {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		background: var(--sl-color-bg);
+		padding: 0.15rem 0.4rem;
+		margin: 0 0.25rem 0.25rem 0;
+	}
+	.column-xref .col-content.aligned > :global(.xref-node) {
+		position: absolute;
+		left: 0;
+		right: 0.25rem;
+		margin: 0;
+	}
+	.column-xref :global(.xref-node.active) {
+		border-color: #0c8599;
+		box-shadow: 0 0 0 2px color-mix(in srgb, #0c8599 30%, transparent);
+	}
+	.column-xref :global(.xref-node sup) {
+		color: var(--sl-color-gray-3);
+	}
+	.column-xref :global(.xref-node ul) {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.78rem;
+		line-height: 1.3;
+	}
+	.column-xref :global(.xref-node li) {
+		margin: 0;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 1;
+		overflow: hidden;
+	}
+	.column-xref :global(.xref-node a) {
+		font-weight: 600;
+		text-decoration: none;
+		color: #0c8599;
+	}
+	:global(.lex-tip) {
+		position: fixed;
+		z-index: 1000;
+		max-width: 22rem;
+		padding: 0.4rem 0.55rem;
+		border-radius: 0.4rem;
+		background: var(--sl-color-bg);
+		color: var(--sl-color-text);
+		border: 1px solid var(--sl-color-gray-5);
+		box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+		font-size: 0.8rem;
+		line-height: 1.3;
+		pointer-events: none;
+	}
+	:global(.lex-tip .lx + .lx) {
+		margin-top: 0.35rem;
+		padding-top: 0.35rem;
+		border-top: 1px solid var(--sl-color-gray-5);
+	}
+	:global(.lex-tip .lx-lemma) {
+		font-size: 1.15rem;
+		font-weight: 600;
+	}
+	:global(.lex-tip .lx-tr),
+	:global(.lex-tip .lx-st) {
+		color: var(--sl-color-gray-3);
+		font-style: italic;
+	}
+	:global(.lex-tip .lx-st) {
+		font-style: normal;
+		font-size: 0.75em;
+	}
+	:global(.lex-tip .lx-gloss) {
+		font-weight: 600;
+	}
+	:global(.lex-tip .lx-morph) {
+		color: #0c8599;
+	}
+	:global(.lex-tip .lx-meaning) {
+		margin-top: 0.15rem;
+		color: var(--sl-color-gray-2);
+		font-size: 0.92em;
+	}
+	.w.hl {
+		background: color-mix(in srgb, var(--sl-color-accent) 28%, transparent);
+		box-shadow: 0 0 0 0.12em color-mix(in srgb, var(--sl-color-accent) 28%, transparent);
+	}
+	.original {
+		font-size: var(--sl-text-base);
+		line-height: 1.7;
+	}
+	.original[lang='he'] {
+		font-size: var(--sl-text-lg);
+	}
+	.text-node sup {
+		color: var(--sl-color-accent);
+		font-weight: 600;
+		margin-right: 0.15em;
+	}
+	.gap {
+		color: var(--sl-color-gray-3);
+	}
+	/* Images with boxed regions */
+	.column-image .col-body {
+		overflow: auto;
+		cursor: grab;
+	}
+	.column-image .col-body.dragging {
+		cursor: grabbing;
+	}
+	.images {
+		width: calc(100% * var(--img-zoom, 1));
+	}
+	.image-node {
+		margin: 0 0 0.75rem;
+	}
+	.img-wrap {
+		position: relative;
+		line-height: 0;
+	}
+	.img-wrap img {
+		width: 100%;
+		height: auto;
+		user-select: none;
+		-webkit-user-drag: none;
+	}
+	.region {
+		position: absolute;
+		border: 2px solid color-mix(in srgb, #e67700 75%, transparent);
+		border-radius: 0.25rem;
+		background: color-mix(in srgb, #e67700 10%, transparent);
+		cursor: pointer;
+	}
+	.region.active,
+	.region:hover,
+	.region:focus-visible {
+		background: color-mix(in srgb, #e67700 30%, transparent);
+		border-color: #e67700;
+		outline: none;
+	}
+	.image-node figcaption {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+		margin-top: 0.2rem;
+	}
+	/* Marks written in Markdown (`[words]{#id}`) are rendered outside this component's scope. */
+	.text-node :global(.mark) {
+		background: color-mix(in srgb, var(--tint, var(--sl-color-accent)) 18%, transparent);
+		border-radius: 0.4em;
+		padding: 0.05em 0.3em;
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
+		cursor: default;
+	}
+	.text-node :global(.mark.active),
+	.text-node :global(.mark:focus-visible) {
+		background: color-mix(in srgb, var(--tint, var(--sl-color-accent)) 35%, transparent);
+		outline: 2px solid var(--tint, var(--sl-color-accent));
+		outline-offset: 0;
+	}
+	/* A marked run of words: rounded, tinted with its relation colour. */
+	.mark {
+		background: color-mix(in srgb, var(--tint) 18%, transparent);
+		border-radius: 0.4em;
+		padding: 0.05em 0.3em;
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
+		cursor: default;
+	}
+	.mark.active,
+	.mark:focus-visible {
+		background: color-mix(in srgb, var(--tint) 35%, transparent);
+		outline: 2px solid var(--tint);
+		outline-offset: 0;
+	}
+	.text-node sup.target {
+		background: var(--sl-color-accent);
+		color: var(--sl-color-text-invert);
+		border-radius: 0.3rem;
+		padding: 0 0.2em;
+	}
+	/* Mythical map: no real tiles, a parchment ground and always-visible labels. */
+	.map.mythic {
+		background:
+			radial-gradient(ellipse at 50% 45%, #f6ead0 0%, #ecd9b0 60%, #d9bf8a 100%);
+		box-shadow: inset 0 0 2.5rem rgb(120 80 30 / 0.35);
+	}
+	:global(.mythic-label.leaflet-tooltip) {
+		background: transparent;
+		border: none;
+		box-shadow: none;
+		color: #5b3a17;
+		font-family: var(--__sl-font);
+		font-style: italic;
+		font-size: 0.85rem;
+		padding: 0 0.2rem;
+		text-shadow: 0 0 3px #f6ead0, 0 0 3px #f6ead0;
+	}
+	:global(.mythic-label.leaflet-tooltip::before),
+	:global(.poi-label.leaflet-tooltip::before) {
+		display: none;
+	}
+	/* Place names on the real map: small, on a light halo so they read over the tiles. */
+	:global(.poi-label.leaflet-tooltip) {
+		background: transparent;
+		border: none;
+		box-shadow: none;
+		padding: 0 0.15rem;
+		color: #1c3d8f;
+		font-family: var(--__sl-font);
+		font-size: 0.75rem;
+		font-weight: 600;
+		text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff;
+	}
+	.map {
+		height: 100%;
+		border-radius: 0.5rem;
+		isolation: isolate;
+	}
+	:global([data-theme='dark']) .map :global(.leaflet-tile) {
+		filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+	}
+	.timeline {
+		position: relative;
+		height: calc(var(--hv, var(--h)) * var(--zoom, 1));
+		margin: 0.5rem 0 0 4.75rem;
+		border-left: 2px solid var(--sl-color-gray-5);
+	}
+	.ticks {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		contain: layout style;
+	}
+	.ticks :global(.tick) {
+		position: absolute;
+		top: calc(var(--a) * 1%);
+		left: -4.75rem;
+		width: 4.25rem;
+		text-align: right;
+		transform: translateY(-50%);
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+		white-space: nowrap;
+	}
+	/* Each event is a bar on its lane, its label written along it (top to bottom). */
+	.time-node {
+		position: absolute;
+		top: calc(var(--a) * 1%);
+		height: calc(var(--len) * 1%);
+		left: calc(0.3rem + var(--lane) * 1.35rem);
+		width: 1.15rem;
+		min-height: 0.8rem;
+		border: 1px solid var(--sl-color-accent);
+		border-radius: 0.4rem;
+		background: var(--sl-color-accent-low);
+		font-size: var(--sl-text-xs);
+		line-height: 1.1rem;
+	}
+	/* Sticky: a long bar keeps its label in view while it scrolls past. */
+	.time-node .label {
+		position: sticky;
+		top: 0.2rem;
+		display: block;
+		margin-top: 0.2rem;
+		width: 1.1rem;
+		max-height: max(calc(100% - 0.4rem), 6.8rem);
+		writing-mode: vertical-rl;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		pointer-events: none;
+	}
+	.time-node .label span {
+		font-weight: 600;
+	}
+	.time-node small {
+		color: var(--sl-color-gray-3);
+		font-size: 0.65rem;
+	}
+	.time-node.active {
+		background: var(--sl-color-accent);
+	}
+	svg.links {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		z-index: 1001;
+		overflow: hidden;
+	}
+	svg.links :global(path[stroke]) {
+		fill: none;
+		stroke-width: 1.75;
+		opacity: 0.7;
+		pointer-events: stroke;
+		transition: opacity 0.15s;
+	}
+	svg.links :global(path.off) {
+		stroke-dasharray: 4 4;
+		opacity: 0.18;
+	}
+	svg.links :global(path.on) {
+		stroke-width: 3;
+		opacity: 1;
+	}
+	svg.links :global(path.dim) {
+		opacity: 0.08;
+	}
+	@media (max-width: 50rem) {
+		.study-surface {
+			height: auto;
+		}
+		.columns {
+			grid-template-columns: 1fr !important;
+		}
+		.column {
+			height: 70vh;
+		}
+	}
+</style>

@@ -1,0 +1,14 @@
+[
+	{ "id": "narrative", "label": { "en": "Narrative", "ro": "Narațiune" } },
+	{ "id": "leads-to", "parent": "narrative", "label": { "en": "leads to", "ro": "duce la" }, "color": "#e8590c", "directional": true },
+	{ "id": "contrasts", "parent": "narrative", "label": { "en": "contrasts", "ro": "contrastează" }, "color": "#9c36b5", "directional": false },
+	{ "id": "textual", "label": { "en": "Textual", "ro": "Textual" } },
+	{ "id": "quotes", "parent": "textual", "label": { "en": "quotes", "ro": "citează" }, "color": "#c2255c", "directional": true },
+	{ "id": "transcribes", "parent": "textual", "label": { "en": "transcribes", "ro": "transcrie" }, "color": "#e67700", "directional": true },
+	{ "id": "translates", "parent": "textual", "label": { "en": "translated as", "ro": "tradus prin" }, "color": "#5f3dc4", "directional": true },
+	{ "id": "cross-reference", "parent": "textual", "label": { "en": "cross-reference", "ro": "trimitere" }, "color": "#0c8599", "directional": false },
+	{ "id": "spatial", "label": { "en": "Spatial", "ro": "Spațial" } },
+	{ "id": "located-at", "parent": "spatial", "label": { "en": "located at", "ro": "localizat la" }, "color": "#1c7ed6", "directional": true },
+	{ "id": "temporal", "label": { "en": "Temporal", "ro": "Temporal" } },
+	{ "id": "happened-during", "parent": "temporal", "label": { "en": "happened during", "ro": "s-a petrecut în" }, "color": "#2f9e44", "directional": true }
+]

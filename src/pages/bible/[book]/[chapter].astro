@@ -1,0 +1,26 @@
+---
+/** Old chapter addresses (/bible/genesis/12/#v3) now open the book page at that chapter (#c12v3). */
+import { bibleIndex, bookSlug } from '../../../lib/bible-index';
+
+export function getStaticPaths() {
+	return bibleIndex().flatMap((b) => b.chapters.map((_, i) => ({ params: { book: bookSlug(b.book), chapter: String(i + 1) } })));
+}
+const { book, chapter } = Astro.params;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const target = `${base}bible/${book}/#c${chapter}`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="robots" content="noindex" />
+		<link rel="canonical" href={target} />
+		<meta http-equiv="refresh" content={`0; url=${target}`} />
+		<script is:inline define:vars={{ target }}>
+			const v = location.hash.match(/^#v(\d+)$/);
+			location.replace(target + (v ? `v${v[1]}` : ''));
+		</script>
+	</head>
+	<body><a href={target}>{target}</a></body>
+</html>

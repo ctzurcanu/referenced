@@ -1,0 +1,36 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+import remarkMarks from './src/lib/remark-marks.mjs';
+
+// GitHub Pages: the deploy workflow sets SITE and BASE_PATH.
+export default defineConfig({
+	site: process.env.SITE ?? 'https://example.github.io',
+	base: process.env.BASE_PATH ?? '/',
+	// `[words]{#id}` in Markdown makes a linkable mark (see src/lib/remark-marks.mjs)
+	markdown: { remarkPlugins: [remarkMarks] },
+	integrations: [
+		starlight({
+			title: 'referenced',
+			logo: { src: './src/assets/rfr.svg', alt: 'referenced' },
+			favicon: '/rfr.svg',
+			head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/rfr.png' } }],
+			customCss: ['@fontsource/roboto-condensed/400.css', '@fontsource/roboto-condensed/400-italic.css', '@fontsource/roboto-condensed/600.css', '@fontsource/roboto-condensed/700.css', './src/styles/custom.css'],
+			// Adds the relation-type tree and the Bible tree under the normal sidebar.
+			components: {
+				Sidebar: './src/components/Sidebar.astro',
+				PageTitle: './src/components/PageTitle.astro',
+				Footer: './src/components/Footer.astro',
+				ThemeSelect: './src/components/ThemeSelect.astro',
+			},
+			// Light, dark and "auto" (follows the system) are built in.
+			defaultLocale: 'root',
+			locales: {
+				root: { label: 'English', lang: 'en' },
+				ro: { label: 'Română', lang: 'ro' },
+			},
+			// No hand-made sidebar sections: the sidebar shows the relation types and the Bible.
+			sidebar: [],
+		}),
+	],
+});

@@ -1,0 +1,49 @@
+# build output
+dist/
+# generated types and dev cache
+.astro/
+.cache/
+*.tsbuildinfo
+
+# dependencies
+node_modules/
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# local Claude Code settings
+.claude/settings.local.json
+
+# Python caches (scripts/*.py)
+__pycache__/
+*.pyc
+
+# Downloaded data: the Bible text comes from `node scripts/fetch-bible.mjs`
+src/data/bible/
+
+# Raw sources and archives used to rebuild data (the built files in
+# src/data/aligned, src/data/chapter-meta, public/lex and public/xref are kept:
+# the site needs them and they are not rebuilt at build time)
+sources/
+raw/
+tmp/
+*.tgz
+*.tar
+*.tar.gz
+*.zip

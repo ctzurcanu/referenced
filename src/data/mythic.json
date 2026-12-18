@@ -1,0 +1,331 @@
+{
+  "_note": "Genesis 1–11, before datable history: a stylised map (no real tiles) and time counted from creation. Coordinates here are schematic, not geography.",
+  "book": "Genesis",
+  "lastChapter": 11,
+  "aliases": {
+    "pishon_951": [
+      "Pishon"
+    ],
+    "tigris_1163": [
+      "Tigris"
+    ],
+    "ethiopia_419": [
+      "Cush"
+    ],
+    "ur_1189": [
+      "Ur of the Chaldeans"
+    ]
+  },
+  "places": {
+    "eden_354": [
+      [
+        38.6,
+        41.2
+      ]
+    ],
+    "pishon_951": [
+      [
+        38.6,
+        41.2
+      ],
+      [
+        33,
+        44.5
+      ],
+      [
+        27,
+        46
+      ],
+      [
+        24.5,
+        45
+      ]
+    ],
+    "gihon_472": [
+      [
+        38.6,
+        41.2
+      ],
+      [
+        31,
+        38
+      ],
+      [
+        24,
+        35.5
+      ],
+      [
+        18,
+        33
+      ]
+    ],
+    "tigris_1163": [
+      [
+        38.6,
+        41.2
+      ],
+      [
+        37.2,
+        42.6
+      ],
+      [
+        36.3,
+        43.2
+      ],
+      [
+        33.3,
+        44.4
+      ],
+      [
+        31,
+        47
+      ]
+    ],
+    "euphrates_421": [
+      [
+        38.6,
+        41.2
+      ],
+      [
+        36.8,
+        38.6
+      ],
+      [
+        35.1,
+        40.4
+      ],
+      [
+        33.4,
+        43.3
+      ],
+      [
+        31,
+        46
+      ]
+    ],
+    "havilah_533": [
+      [
+        24.5,
+        45
+      ]
+    ],
+    "nod_902": [
+      [
+        37,
+        50
+      ]
+    ]
+  },
+  "cosmos": {
+    "chapters": [
+      1
+    ],
+    "items": [
+      {
+        "id": "heavens",
+        "label": {
+          "en": "The heavens",
+          "ro": "Cerurile"
+        },
+        "at": [
+          36,
+          20
+        ],
+        "marks": [
+          [
+            "1:1",
+            "the heavens"
+          ],
+          [
+            "2:1",
+            "the heavens"
+          ]
+        ]
+      },
+      {
+        "id": "waters-above",
+        "label": {
+          "en": "Waters above",
+          "ro": "Apele de deasupra"
+        },
+        "at": [
+          30,
+          20
+        ],
+        "marks": [
+          [
+            "1:7",
+            "the waters above"
+          ]
+        ]
+      },
+      {
+        "id": "lights",
+        "label": {
+          "en": "Lights and stars",
+          "ro": "Luminători și stele"
+        },
+        "at": [
+          26,
+          9
+        ],
+        "marks": [
+          [
+            "1:14",
+            "lights"
+          ],
+          [
+            "1:16",
+            "two great lights"
+          ]
+        ]
+      },
+      {
+        "id": "expanse",
+        "label": {
+          "en": "The expanse (sky)",
+          "ro": "Întinderea (cerul)"
+        },
+        "at": [
+          24,
+          20
+        ],
+        "marks": [
+          [
+            "1:6",
+            "an expanse"
+          ],
+          [
+            "1:8",
+            "the expanse"
+          ],
+          [
+            "1:20",
+            "the open expanse of the sky"
+          ]
+        ]
+      },
+      {
+        "id": "land",
+        "label": {
+          "en": "Dry land (earth)",
+          "ro": "Uscatul (pământul)"
+        },
+        "at": [
+          12,
+          12
+        ],
+        "marks": [
+          [
+            "1:9",
+            "the dry land"
+          ],
+          [
+            "1:11",
+            "the earth"
+          ],
+          [
+            "1:24",
+            "the earth"
+          ]
+        ]
+      },
+      {
+        "id": "seas",
+        "label": {
+          "en": "The seas",
+          "ro": "Mările"
+        },
+        "at": [
+          12,
+          28
+        ],
+        "marks": [
+          [
+            "1:10",
+            "seas"
+          ],
+          [
+            "1:21",
+            "the great sea creatures"
+          ]
+        ]
+      },
+      {
+        "id": "deep",
+        "label": {
+          "en": "The deep",
+          "ro": "Adâncul"
+        },
+        "at": [
+          3,
+          20
+        ],
+        "marks": [
+          [
+            "1:2",
+            "the deep"
+          ]
+        ]
+      }
+    ]
+  },
+  "days": {
+    "chapters": [
+      1,
+      2
+    ],
+    "items": [
+      {
+        "n": 1,
+        "mark": [
+          "1:5",
+          "the first day"
+        ]
+      },
+      {
+        "n": 2,
+        "mark": [
+          "1:8",
+          "the second day"
+        ]
+      },
+      {
+        "n": 3,
+        "mark": [
+          "1:13",
+          "the third day"
+        ]
+      },
+      {
+        "n": 4,
+        "mark": [
+          "1:19",
+          "the fourth day"
+        ]
+      },
+      {
+        "n": 5,
+        "mark": [
+          "1:23",
+          "the fifth day"
+        ]
+      },
+      {
+        "n": 6,
+        "mark": [
+          "1:31",
+          "the sixth day"
+        ]
+      },
+      {
+        "n": 7,
+        "mark": [
+          "2:2",
+          "the seventh day"
+        ]
+      }
+    ]
+  },
+  "creationYear": -4004
+}

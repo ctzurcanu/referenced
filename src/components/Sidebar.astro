@@ -1,0 +1,305 @@
+---
+/**
+ * Sidebar override: a tree of relation types
+ * (checkboxes show/hide them on study surfaces), the Bible (books → chapters → sections)
+ * and Other Texts (the referenced Guide → its sections, then every study surface).
+ */
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
+import { getCollection, getEntry, render } from 'astro:content';
+
+const lang = Astro.locals.starlightRoute.lang?.startsWith('ro') ? 'ro' : 'en';
+const t = (v: string | Record<string, string>) => (typeof v === 'string' ? v : (v[lang] ?? v.en));
+const relations = await getCollection('relations');
+type Node = { id: string; label: string; color?: string; directional: boolean; children: Node[] };
+const nodes = new Map<string, Node>(
+	relations.map((r) => [r.id, { id: r.id, label: t(r.data.label), color: r.data.color, directional: r.data.directional, children: [] }]),
+);
+const roots: Node[] = [];
+for (const r of relations) {
+	const n = nodes.get(r.id)!;
+	const parent = r.data.parent && nodes.get(r.data.parent);
+	if (parent) parent.children.push(n);
+	else roots.push(n);
+}
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+// Other texts: every study surface in src/content/surfaces/, at /texts/<id>/
+const texts = (await getCollection('surfaces')).map((s) => ({ href: `${base}texts/${s.id}/`, title: t(s.data.title) }));
+// The referenced Guide (a docs page) heads the Other Texts tree; its sections are its children.
+const guideHref = `${base}guides/referenced-guide/`;
+const onGuide = Astro.url.pathname.replace(/\/?$/, '/').endsWith('/guides/referenced-guide/');
+const guide = await getEntry('docs', 'guides/referenced-guide');
+const guideSections = guide ? (await render(guide)).headings.filter((h) => h.depth === 2) : [];
+const current = Astro.url.pathname.match(/\/bible\/([^/]+)\/?$/);
+const L = lang === 'ro' ? { rel: 'Relații', bible: 'Biblia', texts: 'Alte texte', guide: 'Ghidul referenced' } : { rel: 'Relations', bible: 'Bible', texts: 'Other Texts', guide: 'referenced Guide' };
+---
+
+
+<div class="rfr-trees">
+	<details class="tree">
+		<summary>{L.rel}</summary>
+		<ul class="rel-tree">
+			{
+				roots.map((g) => (
+					<li>
+						<label>
+							<input type="checkbox" checked data-rel={g.id} data-children={g.children.map((c) => c.id).join(' ')} />
+							{g.color && <span class="swatch" style={`--c:${g.color}`} />}
+							<strong>{g.label}</strong>
+						</label>
+						{g.children.length > 0 && (
+							<ul>
+								{g.children.map((c) => (
+									<li>
+										<label>
+											<input type="checkbox" checked data-rel={c.id} data-parent={g.id} />
+											<span class="swatch" style={`--c:${c.color}`} />
+											{c.label}
+											{c.directional && ' →'}
+										</label>
+									</li>
+								))}
+							</ul>
+						)}
+					</li>
+				))
+			}
+		</ul>
+	</details>
+
+	<details open class="tree">
+		<summary>{L.bible}</summary>
+		<div
+			class="bible-tree"
+			data-index={`${base}bible-index.json`}
+			data-base={`${base}bible/`}
+			data-current-book={current?.[1] ?? ''}
+			data-references={`${base}bible/references/`}
+		>
+		</div>
+	</details>
+
+	<details open class="tree">
+		<summary>{L.texts}</summary>
+		<ul class="texts-tree">
+			<li>
+				<details open={onGuide || undefined}>
+					<summary>
+						<a href={guideHref} aria-current={onGuide ? 'page' : undefined}>{L.guide}</a>
+					</summary>
+					<ul>
+						{guideSections.map((g) => (
+							<li>
+								<a href={`${guideHref}#${g.slug}`}>{g.text}</a>
+							</li>
+						))}
+					</ul>
+				</details>
+			</li>
+			{
+				texts.map((x) => (
+					<li>
+						<a href={x.href} aria-current={Astro.url.pathname === x.href ? 'page' : undefined}>
+							{x.title}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</details>
+</div>
+
+<div class="md:sl-hidden"><MobileMenuFooter /></div>
+
+
+<script>
+	import { readHidden, writeHidden } from '../lib/relation-filter';
+
+	// ---- Relation tree: checkboxes hide/show relation types everywhere ----
+	const boxes = [...document.querySelectorAll<HTMLInputElement>('.rel-tree input[data-rel]')];
+	const sync = () => {
+		const hidden = readHidden();
+		for (const b of boxes) {
+			const kids = b.dataset.children?.split(' ').filter(Boolean) ?? [];
+			if (kids.length) {
+				const off = kids.filter((k) => hidden.has(k)).length;
+				b.checked = off === 0;
+				b.indeterminate = off > 0 && off < kids.length;
+			} else b.checked = !hidden.has(b.dataset.rel!);
+		}
+	};
+	for (const b of boxes)
+		b.addEventListener('change', () => {
+			const hidden = readHidden();
+			const ids = b.dataset.children?.split(' ').filter(Boolean).length
+				? b.dataset.children!.split(' ')
+				: [b.dataset.rel!];
+			for (const id of ids) (b.checked ? hidden.delete(id) : hidden.add(id));
+			writeHidden(hidden);
+			sync();
+		});
+	sync();
+
+	// ---- Bible tree, built on demand from a cached JSON index ----
+	type Book = { book: string; chapters: number[]; sections: { c: number; v: number; title: string }[] };
+	const host = document.querySelector<HTMLElement>('.bible-tree');
+	if (host) {
+		const slug = (b: string) => b.toLowerCase().replace(/\s+/g, '-');
+		const base = host.dataset.base!;
+		const curBook = host.dataset.currentBook;
+		const curCh = Number(location.hash.match(/^#c(\d+)/)?.[1] ?? 1);
+		fetch(host.dataset.index!, { cache: 'force-cache' })
+			.then((r) => r.json())
+			.then((books: Book[]) => {
+				const ul = document.createElement('ul');
+				for (const b of books) {
+					const li = document.createElement('li');
+					const det = document.createElement('details');
+					const sum = document.createElement('summary');
+					sum.textContent = b.book;
+					det.append(sum);
+					let built = false;
+					const build = () => {
+						if (built) return;
+						built = true;
+						const chs = document.createElement('ul');
+						b.chapters.forEach((_, i) => {
+							const c = i + 1;
+							const href = `${base}${slug(b.book)}/#c${c}`;
+							const secs = b.sections.filter((s) => s.c === c);
+							const cli = document.createElement('li');
+							const cdet = document.createElement('details');
+							const csum = document.createElement('summary');
+							const a = document.createElement('a');
+							a.href = href;
+							a.textContent = `${c}`;
+							if (slug(b.book) === curBook && c === curCh) {
+								a.setAttribute('aria-current', 'page');
+								cdet.open = true;
+							}
+							csum.append(a);
+							cdet.append(csum);
+							if (secs.length) {
+								const sul = document.createElement('ul');
+								for (const s of secs) {
+									const sli = document.createElement('li');
+									const sa = document.createElement('a');
+									sa.href = `${href}v${s.v}`;
+									sa.textContent = s.title;
+									sli.append(sa);
+									sul.append(sli);
+								}
+								cdet.append(sul);
+							} else csum.classList.add('leaf');
+							cli.append(cdet);
+							chs.append(cli);
+						});
+						chs.className = 'chapters';
+						det.append(chs);
+					};
+					det.addEventListener('toggle', () => det.open && build());
+					if (slug(b.book) === curBook) {
+						det.open = true;
+						build();
+					}
+					li.append(det);
+					ul.append(li);
+				}
+				// The Bible's last chapter: its references (the only place that links to the sources).
+				const ref = document.createElement('li');
+				const ra = document.createElement('a');
+				ra.href = host.dataset.references!;
+				ra.textContent = 'References';
+				ra.className = 'references';
+				if (location.pathname.endsWith('/bible/references/')) ra.setAttribute('aria-current', 'page');
+				ref.append(ra);
+				ul.append(ref);
+				host.append(ul);
+				host.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'center' });
+			});
+	}
+</script>
+
+<style>
+	.rfr-trees {
+		font-size: var(--sl-text-sm);
+	}
+	.tree > summary {
+		font-weight: 600;
+		color: var(--sl-color-white);
+		cursor: pointer;
+		padding: 0.25rem 0;
+	}
+	.tree ul {
+		list-style: none;
+		padding-left: 0.55rem;
+		margin: 0;
+	}
+	.tree > ul,
+	.bible-tree > :global(ul) {
+		padding-left: 0.25rem;
+	}
+	.rel-tree label {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.1rem 0;
+		cursor: pointer;
+	}
+	.swatch {
+		width: 1rem;
+		height: 3px;
+		background: var(--c);
+		flex: none;
+	}
+	.bible-tree :global(ul),
+	.texts-tree ul {
+		list-style: none;
+		margin: 0;
+		padding-left: 0.55rem;
+	}
+	/* Long names end in an ellipsis instead of wrapping. */
+	.tree :global(summary),
+	.tree :global(a),
+	.rel-tree label {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.tree :global(a) {
+		display: block;
+	}
+	.tree :global(summary > a) {
+		display: inline;
+	}
+	.bible-tree :global(summary),
+	.texts-tree :global(summary) {
+		cursor: pointer;
+		padding: 0.05rem 0;
+		color: var(--sl-color-gray-2);
+	}
+	.bible-tree :global(.chapters) {
+		display: flex;
+		flex-direction: column;
+	}
+	.bible-tree :global(a),
+	.texts-tree :global(a) {
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+	}
+	.bible-tree :global(a:hover),
+	.texts-tree :global(a:hover) {
+		color: var(--sl-color-white);
+	}
+	.bible-tree :global(a[aria-current='page']),
+	.texts-tree :global(a[aria-current='page']) {
+		color: var(--sl-color-text-accent);
+		font-weight: 600;
+	}
+	.bible-tree :global(summary.leaf) {
+		list-style: none;
+	}
+	.bible-tree :global(details ul a),
+	.texts-tree :global(details ul a) {
+		font-size: var(--sl-text-xs);
+	}
+</style>

@@ -1,0 +1,495 @@
+{
+	"title": {
+		"en": "Paul's first missionary journey",
+		"ro": "Prima călătorie misionară a lui Pavel"
+	},
+	"columns": [
+		{
+			"kind": "text",
+			"id": "acts",
+			"title": "Acts 13–14",
+			"items": [
+				{
+					"id": "a-sent",
+					"ref": "Acts 13:1-4",
+					"title": {
+						"en": "Sent out from Antioch",
+						"ro": "Trimiși din Antiohia"
+					}
+				},
+				{
+					"id": "a-cyprus",
+					"ref": "Acts 13:5-6, 12",
+					"title": {
+						"en": "Cyprus",
+						"ro": "Cipru"
+					}
+				},
+				{
+					"id": "a-pisidia",
+					"ref": "Acts 13:13-14, 33-35, 46-48",
+					"title": {
+						"en": "Antioch in Pisidia",
+						"ro": "Antiohia Pisidiei"
+					}
+				},
+				{
+					"id": "a-iconium",
+					"ref": "Acts 14:1-6",
+					"title": {
+						"en": "Iconium",
+						"ro": "Iconia"
+					}
+				},
+				{
+					"id": "a-lystra",
+					"ref": "Acts 14:8-12, 19-20",
+					"title": {
+						"en": "Lystra and Derbe",
+						"ro": "Listra și Derbe"
+					}
+				},
+				{
+					"id": "a-return",
+					"ref": "Acts 14:21-23, 26-27",
+					"title": {
+						"en": "Return to Antioch",
+						"ro": "Întoarcerea la Antiohia"
+					}
+				}
+			]
+		},
+		{
+			"kind": "original",
+			"id": "orig",
+			"title": {
+				"en": "Greek (SBLGNT)",
+				"ro": "Greacă (SBLGNT)"
+			},
+			"source": "acts"
+		},
+		{
+			"kind": "text",
+			"id": "ot",
+			"title": {
+				"en": "Scripture quoted",
+				"ro": "Scripturi citate"
+			},
+			"items": [
+				{
+					"id": "o-ps2",
+					"ref": "Psalms 2:7"
+				},
+				{
+					"id": "o-isa55",
+					"ref": "Isaiah 55:3"
+				},
+				{
+					"id": "o-ps16",
+					"ref": "Psalms 16:10"
+				},
+				{
+					"id": "o-isa49",
+					"ref": "Isaiah 49:6"
+				}
+			]
+		},
+		{
+			"kind": "map",
+			"id": "map",
+			"title": {
+				"en": "Map",
+				"ro": "Hartă"
+			},
+			"center": [
+				36.6,
+				33.0
+			],
+			"zoom": 6,
+			"items": [
+				{
+					"id": "m-antioch",
+					"label": {
+						"en": "Antioch (Syria)",
+						"ro": "Antiohia (Siria)"
+					},
+					"path": [
+						[
+							36.226691,
+							36.171743
+						]
+					]
+				},
+				{
+					"id": "m-cyprus",
+					"label": {
+						"en": "Seleucia → Salamis → Paphos",
+						"ro": "Seleucia → Salamina → Pafos"
+					},
+					"path": [
+						[
+							36.124,
+							35.922
+						],
+						[
+							35.184944,
+							33.901944
+						],
+						[
+							34.755667,
+							32.404167
+						]
+					]
+				},
+				{
+					"id": "m-pisidia",
+					"label": {
+						"en": "Antioch in Pisidia",
+						"ro": "Antiohia Pisidiei"
+					},
+					"path": [
+						[
+							38.306111,
+							31.189167
+						]
+					]
+				},
+				{
+					"id": "m-iconium",
+					"label": {
+						"en": "Iconium (Konya)",
+						"ro": "Iconia (Konya)"
+					},
+					"path": [
+						[
+							37.872202,
+							32.492331
+						]
+					]
+				},
+				{
+					"id": "m-lystra",
+					"label": {
+						"en": "Lystra → Derbe",
+						"ro": "Listra → Derbe"
+					},
+					"path": [
+						[
+							37.6017,
+							32.3384
+						],
+						[
+							37.348569,
+							33.361453
+						]
+					]
+				},
+				{
+					"id": "m-return",
+					"label": {
+						"en": "Return: Derbe → Lystra → Iconium → Antioch → Perga → Attalia → Antioch (Syria)",
+						"ro": "Întoarcere: Derbe → Listra → Iconia → Antiohia → Perga → Atalia → Antiohia (Siria)"
+					},
+					"path": [
+						[
+							37.348569,
+							33.361453
+						],
+						[
+							37.6017,
+							32.3384
+						],
+						[
+							37.872202,
+							32.492331
+						],
+						[
+							38.306111,
+							31.189167
+						],
+						[
+							36.960353,
+							30.853686
+						],
+						[
+							36.881272,
+							30.703614
+						],
+						[
+							36.124,
+							35.922
+						],
+						[
+							36.226691,
+							36.171743
+						]
+					]
+				}
+			]
+		},
+		{
+			"kind": "time",
+			"id": "time",
+			"title": {
+				"en": "Timeline",
+				"ro": "Cronologie"
+			},
+			"items": [
+				{
+					"id": "y-cyprus",
+					"label": {
+						"en": "Cyprus",
+						"ro": "Cipru"
+					},
+					"start": "45-04",
+					"end": "45-06"
+				},
+				{
+					"id": "y-pisidia",
+					"label": {
+						"en": "Antioch in Pisidia",
+						"ro": "Antiohia Pisidiei"
+					},
+					"start": "45-07",
+					"end": "45-09"
+				},
+				{
+					"id": "y-iconium",
+					"label": {
+						"en": "Iconium",
+						"ro": "Iconia"
+					},
+					"start": "46-01",
+					"end": "46-05"
+				},
+				{
+					"id": "y-lystra",
+					"label": {
+						"en": "Lystra and Derbe",
+						"ro": "Listra și Derbe"
+					},
+					"start": "46-03",
+					"end": "46-06"
+				},
+				{
+					"id": "y-return",
+					"label": {
+						"en": "Back in Antioch",
+						"ro": "Înapoi în Antiohia"
+					},
+					"start": "46-08-01"
+				}
+			]
+		}
+	],
+	"links": [
+		{
+			"from": "a-sent",
+			"to": "m-antioch",
+			"type": "located-at"
+		},
+		{
+			"from": "w-set-apart",
+			"to": "w-door",
+			"type": "leads-to",
+			"note": {
+				"en": "The work they were set apart for is reported done (14:26-27)",
+				"ro": "Lucrarea pentru care au fost puși deoparte e raportată încheiată (14:26-27)"
+			}
+		},
+		{
+			"from": "w-seleucia",
+			"to": "m-cyprus",
+			"type": "located-at"
+		},
+		{
+			"from": "w-cyprus",
+			"to": "m-cyprus",
+			"type": "located-at"
+		},
+		{
+			"from": "a-cyprus",
+			"to": "y-cyprus",
+			"type": "happened-during"
+		},
+		{
+			"from": "w-pisidia",
+			"to": "m-pisidia",
+			"type": "located-at"
+		},
+		{
+			"from": "a-pisidia",
+			"to": "y-pisidia",
+			"type": "happened-during"
+		},
+		{
+			"from": "w-second-psalm",
+			"to": "o-w-son",
+			"type": "quotes",
+			"note": "Acts 13:33 → Psalm 2:7"
+		},
+		{
+			"from": "w-david",
+			"to": "o-w-david",
+			"type": "quotes",
+			"note": "Acts 13:34 → Isaiah 55:3"
+		},
+		{
+			"from": "w-holy-one",
+			"to": "o-w-faithful",
+			"type": "quotes",
+			"note": "Acts 13:35 → Psalm 16:10"
+		},
+		{
+			"from": "w-light",
+			"to": "o-w-light",
+			"type": "quotes",
+			"note": "Acts 13:47 → Isaiah 49:6"
+		},
+		{
+			"from": "w-turning",
+			"to": "w-door",
+			"type": "leads-to"
+		},
+		{
+			"from": "w-iconium",
+			"to": "m-iconium",
+			"type": "located-at"
+		},
+		{
+			"from": "a-iconium",
+			"to": "y-iconium",
+			"type": "happened-during"
+		},
+		{
+			"from": "w-lystra",
+			"to": "m-lystra",
+			"type": "located-at"
+		},
+		{
+			"from": "a-lystra",
+			"to": "y-lystra",
+			"type": "happened-during"
+		},
+		{
+			"from": "w-gods",
+			"to": "w-stoning",
+			"type": "contrasts",
+			"note": {
+				"en": "Hailed as gods, then stoned",
+				"ro": "Numiți zei, apoi uciși cu pietre"
+			}
+		},
+		{
+			"from": "a-lystra",
+			"to": "a-lystra",
+			"type": "contrasts",
+			"note": {
+				"en": "The crowd turns within one visit",
+				"ro": "Mulțimea se întoarce în aceeași vizită"
+			}
+		},
+		{
+			"from": "a-return",
+			"to": "m-return",
+			"type": "located-at"
+		},
+		{
+			"from": "a-return",
+			"to": "y-return",
+			"type": "happened-during"
+		}
+	],
+	"marks": [
+		{
+			"id": "w-set-apart",
+			"ref": "Acts 13:2",
+			"text": "Set apart for Me Barnabas and Saul"
+		},
+		{
+			"id": "w-seleucia",
+			"ref": "Acts 13:4",
+			"text": "Seleucia"
+		},
+		{
+			"id": "w-cyprus",
+			"ref": "Acts 13:4",
+			"text": "Cyprus"
+		},
+		{
+			"id": "w-pisidia",
+			"ref": "Acts 13:14",
+			"text": "Pisidian Antioch"
+		},
+		{
+			"id": "w-second-psalm",
+			"ref": "Acts 13:33",
+			"text": "You are My Son; today I have become Your Father"
+		},
+		{
+			"id": "w-david",
+			"ref": "Acts 13:34",
+			"text": "I will give you the holy and sure blessings promised to David"
+		},
+		{
+			"id": "w-holy-one",
+			"ref": "Acts 13:35",
+			"text": "You will not let Your Holy One see decay"
+		},
+		{
+			"id": "w-turning",
+			"ref": "Acts 13:46",
+			"text": "we now turn to the Gentiles"
+		},
+		{
+			"id": "w-light",
+			"ref": "Acts 13:47",
+			"text": "I have made you a light for the Gentiles"
+		},
+		{
+			"id": "w-iconium",
+			"ref": "Acts 14:1",
+			"text": "Iconium"
+		},
+		{
+			"id": "w-lystra",
+			"ref": "Acts 14:6",
+			"text": "Lystra and Derbe"
+		},
+		{
+			"id": "w-gods",
+			"ref": "Acts 14:11",
+			"text": "The gods have come down to us in human form"
+		},
+		{
+			"id": "w-stoning",
+			"ref": "Acts 14:19",
+			"text": "They stoned Paul"
+		},
+		{
+			"id": "w-door",
+			"ref": "Acts 14:27",
+			"text": "opened the door of faith to the Gentiles"
+		},
+		{
+			"id": "o-w-son",
+			"ref": "Psalms 2:7",
+			"text": "You are My Son; today I have become Your Father"
+		},
+		{
+			"id": "o-w-david",
+			"ref": "Isaiah 55:3",
+			"text": "My loving devotion promised to David"
+		},
+		{
+			"id": "o-w-faithful",
+			"ref": "Psalms 16:10",
+			"text": "nor will You let Your Holy One see decay"
+		},
+		{
+			"id": "o-w-light",
+			"ref": "Isaiah 49:6",
+			"text": "I will also make You a light for the nations"
+		}
+	]
+}

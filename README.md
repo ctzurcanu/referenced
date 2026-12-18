@@ -1,0 +1,59 @@
+# referenced
+
+This app is for creating networks between .md documents.
+
+## stack
+
+- Typescript
+- github pages
+- a good .md HTML renderer
+
+## behaviour
+
+- using a set of .md files
+- JSON files
+- optional SQLite db
+- accept multiple languages
+- have 2 themes: light and dark, and system-dependent
+
+- provide a linked surface of study
+- some features similar to Docusaurus:
+  - header
+  - footer
+  - TOC
+  - ability to build for github pages
+  - define the order on the left list for docs
+- have multiple columns:
+  - text/md columns
+  - map
+  - time
+  - a text in the first column may link to some content in the second column or third:
+    - links are lines between rectangles for text, polylines for map, etc
+    - a text may link to itself
+    - links are semantic, grouped by type of relationship, directional
+
+    
+
+
+
+
+## development
+
+Built with [Astro](https://astro.build) + [Starlight](https://starlight.astro.build), with [Leaflet](https://leafletjs.com) for maps.
+
+```sh
+npm install
+npm run dev      # downloads the Bible text on first run, then http://localhost:4321
+npm run build    # static site in dist/
+```
+
+- Docs pages: `src/content/docs/` (Romanian under `ro/`). Sidebar order and languages: `astro.config.mjs`.
+- Linked study surfaces: `src/content/surfaces/*.json` (columns + typed links), texts in `src/content/passages/<lang>/`, relation types in `src/data/relations.json`. Bible text items use references like `"ref": "Acts 13:1-4"`. Sample: `/study/first-missionary-journey/`.
+- GitHub Pages: push to `main`; `.github/workflows/deploy.yml` builds and deploys. In the repo settings, set Pages source to "GitHub Actions".
+
+## data credits
+
+- Scripture: The Anselm Project Bible (anselm-project.com), CC BY 4.0, from https://huggingface.co/datasets/misterprmiller/anselm-project-bible (downloaded by `npm run fetch:bible`, not committed).
+- Section headings (sidebar, chapter pages): Berean Standard Bible, public domain, stored in `public/bible-index.json`.
+- Places: OpenBible.info Bible Geocoding Data, CC BY 4.0.
+- Dates in the sample: adapted from Theographic Bible Metadata, CC BY-SA 4.0.

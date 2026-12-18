@@ -1,0 +1,169 @@
+import { defineCollection } from 'astro:content';
+import { file, glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+import { docsLoader } from '@astrojs/starlight/loaders';
+import { docsSchema } from '@astrojs/starlight/schema';
+
+/** A string, or one string per language: { "en": "...", "ro": "..." } */
+const localized = z.union([z.string(), z.record(z.string(), z.string())]);
+const latLng = z.tuple([z.number(), z.number()]);
+
+const textColumn = z.object({
+	kind: z.literal('text'),
+	id: z.string(),
+	title: localized,
+	// Each item is either a Bible reference ("Acts 13:13-14, 33-35") or a Markdown
+	// passage file name (without language folder or extension).
+	items: z.array(
+		z.union([
+			z.object({ id: z.string(), ref: z.string(), title: localized.optional() }),
+			z.object({ id: z.string(), passage: z.string() }),
+			// The body of this surface's own Markdown file (surfaces written as .md).
+			z.object({ id: z.string(), body: z.literal(true), title: localized.optional() }),
+		]),
+	),
+});
+
+const mapColumn = z.object({
+	kind: z.literal('map'),
+	id: z.string(),
+	title: localized,
+	// Optional: the map fits its items when these are left out.
+	center: latLng.optional(),
+	zoom: z.number().optional(),
+	// "mythic": a stylised map with no real tiles, for texts before datable history.
+	style: z.enum(['real', 'mythic']).default('real'),
+	// Chapters drawn on the mythical map (book surfaces); items then list the chapters they belong to.
+	mythicChapters: z.array(z.number()).default([]),
+	// One point = marker, several points = polyline.
+	items: z.array(
+		z.object({
+			id: z.string(),
+			label: localized,
+			path: z.array(latLng).min(1),
+			chapters: z.array(z.number()).optional(),
+			mythic: z.boolean().optional(),
+		}),
+	),
+});
+
+const timeItem = z.object({
+	id: z.string(),
+	label: localized,
+	// "45", "45-04", "45-04-01", "45-04-01T10:30:15"; each part after the year is optional.
+	// Negative years are BC. Without `end`, the item lasts the period `start` names.
+	start: z.union([z.string(), z.number()]),
+	end: z.union([z.string(), z.number()]).optional(),
+	// Human-readable date shown on hover, e.g. "spring AD 45".
+	when: localized.optional(),
+});
+
+const timeColumn = z.object({
+	kind: z.literal('time'),
+	id: z.string(),
+	title: localized,
+	// "relative": start/end are plain numbers counted in `unit` (e.g. Day 1, Year 130 from creation).
+	scale: z.enum(['calendar', 'relative']).default('calendar'),
+	unit: localized.optional(),
+	items: z.array(timeItem),
+	// Optional: separate timelines stacked one after another (e.g. one per chapter), each with its own scale.
+	groups: z
+		.array(
+			z.object({
+				id: z.string(),
+				title: localized,
+				chapter: z.number().optional(),
+				scale: z.enum(['calendar', 'relative']).default('calendar'),
+				unit: localized.optional(),
+				items: z.array(timeItem),
+			}),
+		)
+		.optional(),
+});
+
+/** The original-language text (Greek NT / Hebrew OT) of the items in a text column, word-aligned to it. */
+const originalColumn = z.object({
+	kind: z.literal('original'),
+	id: z.string(),
+	title: localized,
+	source: z.string(), // id of the text column it mirrors
+	items: z.array(z.never()).default([]),
+});
+
+/**
+ * Images (e.g. photos of manuscript fragments) with boxed regions that links can join to words.
+ * src: a path under public/ (e.g. "texts/p52/recto.jpg"); box: [left, top, width, height] as fractions of the image.
+ */
+const imageColumn = z.object({
+	kind: z.literal('image'),
+	id: z.string(),
+	title: localized,
+	items: z.array(
+		z.object({
+			id: z.string(),
+			src: z.string(),
+			caption: localized.optional(),
+			credit: z.string().optional(),
+			regions: z
+				.array(z.object({ id: z.string(), box: z.tuple([z.number(), z.number(), z.number(), z.number()]), label: localized.optional() }))
+				.default([]),
+		}),
+	),
+});
+
+/** Cross-references (OpenBible.info) of the verses in a text column, loaded on the page from public/xref/. */
+const xrefColumn = z.object({
+	kind: z.literal('xref'),
+	id: z.string(),
+	title: localized,
+	source: z.string(), // id of the text column whose verses it lists references for
+	items: z.array(z.never()).default([]),
+});
+
+export const collections = {
+	docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
+
+	/** Short Markdown texts shown as rectangles in text columns, one folder per language. */
+	passages: defineCollection({
+		loader: glob({ pattern: '**/*.md', base: './src/content/passages' }),
+		schema: z.object({ title: z.string() }),
+	}),
+
+	/** Semantic relationship types used to group links. */
+	relations: defineCollection({
+		loader: file('./src/data/relations.json'),
+		// Relation types form a tree: entries with `parent` are leaves used by links,
+		// entries without `color` are groups.
+		schema: z.object({
+			label: localized,
+			parent: z.string().optional(),
+			color: z.string().optional(),
+			directional: z.boolean().default(true),
+		}),
+	}),
+
+	/** A study surface: columns of content plus typed links between their items. */
+	surfaces: defineCollection({
+		// .json, or .md: front matter = the surface, body = the text of a `{ body: true }` item, with `[words]{#id}` marks
+		loader: glob({ pattern: '**/*.{json,md}', base: './src/content/surfaces' }),
+		schema: z.object({
+			title: localized,
+			columns: z.array(z.discriminatedUnion('kind', [textColumn, originalColumn, xrefColumn, imageColumn, mapColumn, timeColumn])).min(1),
+			// Word-level anchors: a run of one or more words inside a verse, e.g.
+			// { "id": "m-psalm", "ref": "Acts 13:33", "text": "the second psalm" }.
+			marks: z
+				.array(
+					z.object({
+						id: z.string(),
+						ref: z.string(),
+						text: z.string(),
+						occurrence: z.number().int().positive().default(1),
+					}),
+				)
+				.default([]),
+			links: z.array(
+				z.object({ from: z.string(), to: z.string(), type: z.string(), note: localized.optional() }),
+			),
+		}),
+	}),
+};

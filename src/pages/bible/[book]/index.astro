@@ -1,0 +1,27 @@
+---
+/** One page per Bible book: every chapter in one linked study surface, scrolling from chapter to chapter. */
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import StudySurface from '../../../components/StudySurface.astro';
+import { bookSurface } from '../../../lib/book-surface';
+import { bibleIndex, bookSlug } from '../../../lib/bible-index';
+
+export function getStaticPaths() {
+	const all = bibleIndex();
+	return all.map((b, i) => ({
+		params: { book: bookSlug(b.book) },
+		props: { book: b.book, chapters: b.chapters, sections: b.sections, prev: all[i - 1]?.book, next: all[i + 1]?.book },
+	}));
+}
+
+const { book, chapters, sections, prev, next } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const data = bookSurface(book, chapters, sections);
+const nav = {
+	prev: prev ? { href: `${base}bible/${bookSlug(prev)}/`, label: prev } : undefined,
+	next: next ? { href: `${base}bible/${bookSlug(next)}/`, label: next } : { href: `${base}bible/references/`, label: 'References' },
+};
+---
+
+<StarlightPage frontmatter={{ title: book, tableOfContents: false, pagefind: true, prev: false, next: false }}>
+	<StudySurface data={data} lang="en" verseAnchors nav={nav} />
+</StarlightPage>

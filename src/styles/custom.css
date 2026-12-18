@@ -1,0 +1,36 @@
+/* Roboto Condensed wherever it has the glyphs (Latin, Greek); Hebrew falls back to the system font. */
+:root {
+	--sl-font: 'Roboto Condensed';
+	/* Narrow sidebar (2/3 of Starlight's default). */
+	--sl-sidebar-width: 12.5rem;
+	--sl-sidebar-pad-x: 0.5rem;
+	/* Header at 2/3 of Starlight's height (3.5rem, 4rem on wider screens). */
+	--sl-nav-height: 2.33rem;
+	--sl-nav-pad-y: 0.4rem;
+}
+@media (min-width: 50em) {
+	:root {
+		--sl-nav-height: 2.66rem;
+	}
+}
+
+/* Let study surfaces use the full page width and height. */
+:root:has(.study-surface) {
+	--sl-content-width: 100%;
+	--sl-content-pad-x: 0.75rem;
+	/* The surface fills the window exactly: only its columns scroll, never the page. */
+	--sl-main-pad: 0;
+}
+/* The (hidden) page title still had its own padded panel: drop it. */
+.content-panel:has(> .sl-container > h1.sr-only) {
+	padding: 0 !important;
+	border: 0 !important;
+}
+:root:has(.study-surface) .content-panel {
+	padding-block: 0;
+	border-top: 0;
+}
+/* Sidebar: no gap above the first tree. */
+.sidebar-content {
+	padding-top: 0.5rem !important;
+}
