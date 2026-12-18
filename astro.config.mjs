@@ -3,10 +3,11 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import remarkMarks from './src/lib/remark-marks.mjs';
 
-// GitHub Pages: the deploy workflow sets SITE and BASE_PATH.
+// GitHub Pages: the deploy workflow (.github/workflows/deploy.yml) sets SITE and BASE_PATH.
+const base = process.env.BASE_PATH || '/';
 export default defineConfig({
-	site: process.env.SITE ?? 'https://example.github.io',
-	base: process.env.BASE_PATH ?? '/',
+	site: process.env.SITE || 'https://example.github.io',
+	base,
 	// `[words]{#id}` in Markdown makes a linkable mark (see src/lib/remark-marks.mjs)
 	markdown: { remarkPlugins: [remarkMarks] },
 	integrations: [
@@ -14,7 +15,7 @@ export default defineConfig({
 			title: 'referenced',
 			logo: { src: './src/assets/rfr.svg', alt: 'referenced' },
 			favicon: '/rfr.svg',
-			head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/rfr.png' } }],
+			head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${base.replace(/\/?$/, '/')}rfr.png` } }],
 			customCss: ['@fontsource/roboto-condensed/400.css', '@fontsource/roboto-condensed/400-italic.css', '@fontsource/roboto-condensed/600.css', '@fontsource/roboto-condensed/700.css', './src/styles/custom.css'],
 			// Adds the relation-type tree and the Bible tree under the normal sidebar.
 			components: {

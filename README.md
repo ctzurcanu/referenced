@@ -43,13 +43,14 @@ Built with [Astro](https://astro.build) + [Starlight](https://starlight.astro.bu
 
 ```sh
 npm install
-npm run dev      # downloads the Bible text on first run, then http://localhost:4321
+node scripts/fetch-bible.mjs   # once: downloads the Bible text
+npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
 ```
 
 - Docs pages: `src/content/docs/` (Romanian under `ro/`). Sidebar order and languages: `astro.config.mjs`.
 - Linked study surfaces: `src/content/surfaces/*.json` (columns + typed links), texts in `src/content/passages/<lang>/`, relation types in `src/data/relations.json`. Bible text items use references like `"ref": "Acts 13:1-4"`. Sample: `/study/first-missionary-journey/`.
-- GitHub Pages: push to `main`; `.github/workflows/deploy.yml` builds and deploys. In the repo settings, set Pages source to "GitHub Actions".
+- GitHub Pages: every push to `main` runs `.github/workflows/deploy.yml`, which downloads the Bible text, builds and deploys. In the repo settings, set Pages source to "GitHub Actions".
 
 ## data credits
 
