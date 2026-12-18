@@ -483,6 +483,26 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	import { HIDDEN_EVENT, readHidden } from '../lib/relation-filter';
 	import { relativeTicks, ticks as calendarTicks } from '../lib/time';
 
+	// The header's Search box spans exactly the first visible column (left edge and width).
+	{
+		const surface = document.querySelector<HTMLElement>('.study-surface');
+		const fit = () => {
+			const btn = document.querySelector<HTMLElement>('site-search button[data-open-modal]');
+			const col = surface?.querySelector<HTMLElement>('.column:not(.closed)');
+			if (!btn || !col || !matchMedia('(min-width: 50rem)').matches) return;
+			btn.style.maxWidth = 'none';
+			btn.style.marginInlineStart = '0px';
+			const shift = col.getBoundingClientRect().left - btn.getBoundingClientRect().left;
+			btn.style.marginInlineStart = `${shift}px`;
+			btn.style.width = `${col.getBoundingClientRect().width}px`;
+		};
+		if (surface) {
+			const ro = new ResizeObserver(fit);
+			ro.observe(surface);
+			surface.querySelectorAll('.column').forEach((c) => ro.observe(c));
+		}
+	}
+
 	type Relation = { label: string; color: string; directional: boolean };
 	type Link = { from: string; to: string; type: string; note: string };
 	type MapItem = { id: string; label: string; path: [number, number][]; chapters?: number[]; mythic?: boolean };
