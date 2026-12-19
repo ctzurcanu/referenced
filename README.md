@@ -50,6 +50,7 @@ npm run build    # static site in dist/
 
 - Docs pages: `src/content/docs/` (Romanian under `ro/`). Sidebar order and languages: `astro.config.mjs`.
 - Linked study surfaces: `src/content/surfaces/*.json` (columns + typed links), texts in `src/content/passages/<lang>/`, relation types in `src/data/relations.json`. Bible text items use references like `"ref": "Acts 13:1-4"`. Sample: `/study/first-missionary-journey/`.
+- The Quran: one page per surah at `/quran/<surah>/`. Names, headings, places, events and Bible parallels are edited in `src/data/quran.json`; then `scripts/build-quran.py` (sources listed at its top) rebuilds the data files. The built files are kept in the repository.
 - GitHub Pages: every push to `main` runs `.github/workflows/deploy.yml`, which downloads the Bible text, builds and deploys. In the repo settings, set Pages source to "GitHub Actions".
 
 ## data credits
@@ -58,3 +59,8 @@ npm run build    # static site in dist/
 - Section headings (sidebar, chapter pages): Berean Standard Bible, public domain, stored in `public/bible-index.json`.
 - Places: OpenBible.info Bible Geocoding Data, CC BY 4.0.
 - Dates in the sample: adapted from Theographic Bible Metadata, CC BY-SA 4.0.
+- The Quran, Arabic: Tanzil Quran Text (Uthmani 1.1), © Tanzil Project (https://tanzil.net), CC BY 3.0, unchanged.
+- The Quran, English: translation by Talal Itani, https://clearquran.com, CC BY-ND 4.0, wording unchanged.
+- The Quran, section headings: Maulana Muhammad Ali, *The Holy Qur-án*, 1917, public domain.
+- The Quran, grammar: Quranic Arabic Corpus 0.4 (https://corpus.quran.com), GNU GPL, via https://github.com/mustafa0x/quran-morphology. Word meanings: Wiktionary, CC BY-SA 4.0, via https://kaikki.org.
+- The Quran, references to The Bible: cited in Muhammad Ali's 1917 notes (public domain) or chosen for this site with an AI assistant; the note on each link says which. References inside The Quran: computed. Word alignment: computed, except the verses in `src/data/quran-words.json`, matched word by word with an AI assistant. Full list at `/quran/references/`.

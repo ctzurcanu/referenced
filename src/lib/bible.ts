@@ -2,16 +2,17 @@
  * Bible text by reference, e.g. "Acts 13:13-14, 33-35; 14:1".
  * English: Berean Standard Bible (public domain), word-aligned to the Greek (SBLGNT, CC BY 4.0)
  * and Hebrew (WLC) by Clear-Bible/Alignments (CC BY 4.0). Built by scripts/build-aligned.py.
+ * The surahs of The Quran are books too, e.g. "Al-Baqarah 2:255" (built by scripts/build-quran.py).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** English token: [text, space after (1/0), alignment group (-1 = none)] */
-export type EnToken = [string, number, number];
+/** English token: [text, space after (1/0), alignment group (-1 = none), 1 if the alignment is a computed guess] */
+export type EnToken = [string, number, number, number?];
 /** Source token: [text, alignment group, space after] */
 export type SrcToken = [string, number, number];
 export type Verse = { chapter: number; verse: number; text: string; en: EnToken[]; src: SrcToken[] };
-type BookFile = { lang: 'grc' | 'hbo'; verses: Record<string, { en: EnToken[]; src: SrcToken[] }> };
+type BookFile = { lang: 'grc' | 'hbo' | 'ar'; verses: Record<string, { en: EnToken[]; src: SrcToken[] }> };
 
 export const bookSlug = (book: string) => book.toLowerCase().replace(/\s+/g, '-');
 const cache = new Map<string, BookFile>();

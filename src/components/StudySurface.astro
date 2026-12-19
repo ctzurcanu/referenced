@@ -71,14 +71,14 @@ for (const m of data.marks) {
 }
 const usedMarks = new Set<string>();
 
-type Tok = { text: string; space: boolean; w?: string };
+type Tok = { text: string; space: boolean; w?: string; maybe?: boolean };
 type Segment = { tokens: Tok[]; mark?: string; tint?: string };
 /** Split a verse's English tokens into runs, wrapping marked words; each token carries its alignment key. */
 function segments(book: string, c: number, v: number, en: EnToken[]): Segment[] {
 	const toks: (Tok & { start: number; end: number })[] = [];
 	let pos = 0;
-	for (const [text, space, g] of en) {
-		toks.push({ text, space: !!space, w: g >= 0 ? `${bookSlug(book)}:${c}:${v}:${g}` : undefined, start: pos, end: pos + text.length });
+	for (const [text, space, g, maybe] of en) {
+		toks.push({ text, space: !!space, maybe: !!maybe, w: g >= 0 ? `${bookSlug(book)}:${c}:${v}:${g}` : undefined, start: pos, end: pos + text.length });
 		pos += text.length + (space ? 1 : 0);
 	}
 	const text = joinEn(en);
@@ -249,8 +249,8 @@ const columns = await Promise.all(
 				...c,
 				title: t(c.title),
 				timelines: c.groups
-					? c.groups.map((g) => ({ title: t(g.title), chapter: g.chapter, ...layoutTime(g.items, g.scale, g.unit, 16) }))
-					: [{ title: '', chapter: undefined, ...layoutTime(c.items, c.scale, c.unit) }],
+					? c.groups.map((g) => ({ title: t(g.title), at: g.at ?? (g.chapter === undefined ? undefined : `c${g.chapter}s`), ...layoutTime(g.items, g.scale, g.unit, 16) }))
+					: [{ title: '', at: undefined, ...layoutTime(c.items, c.scale, c.unit) }],
 			};
 		return { ...c, title: t(c.title) };
 	}),
@@ -345,7 +345,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 														{v.segments.map((s) => {
 															const words = s.tokens.map((tk, ti) => (
 																<Fragment>
-																	{tk.w ? <span class="w" data-w={tk.w}>{tk.text}</span> : tk.text}
+																	{tk.w ? <span class={tk.maybe ? 'w maybe' : 'w'} data-w={tk.w}>{tk.text}</span> : tk.text}
 																	{tk.space && (!s.mark || ti < s.tokens.length - 1) ? ' ' : ''}
 																</Fragment>
 															));
@@ -405,7 +405,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 						{c.kind === 'original' && (
 							<div class="col-content">
 								{c.mirrors.map((m) => (
-									<article class="node text-node original" data-node={`${m.id}~src`} data-mirror={m.id} lang={m.lang === 'hbo' ? 'he' : 'grc'} dir={m.lang === 'hbo' ? 'rtl' : 'ltr'}>
+									<article class="node text-node original" data-node={`${m.id}~src`} data-mirror={m.id} lang={m.lang === 'hbo' ? 'he' : m.lang} dir={m.lang === 'grc' ? 'ltr' : 'rtl'}>
 										<p class="ref" dir="ltr">{m.ref}</p>
 										{m.groups.map((group, gi) => (
 											<p class="verses">
@@ -432,9 +432,9 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 						{c.kind === 'map' && <div class={`map ${c.style === 'mythic' ? 'mythic' : ''}`} data-map={c.id} />}
 						{c.kind === 'time' &&
 							c.timelines.map((tl) => (
-								<div class="tl-group" data-tgc={tl.chapter}>
+								<div class="tl-group" data-tgc={tl.at}>
 									{tl.title && (
-										<h4 class="tl-head" data-tg={tl.chapter}>
+										<h4 class="tl-head" data-tg={tl.at}>
 											{tl.title}
 										</h4>
 									)}
@@ -542,11 +542,12 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		}
 		return p as Promise<T | null>;
 	}
-	/** [target book, chapter, verse, end chapter, end verse, votes, BSB text] */
-	type XrefFile = Record<string, [string, number, number, number, number, number, string][]>;
-	/** t: per verse, an index into k per source word; k: [strong, morph, root]; lex: strong → [lemma, transliteration, gloss, meaning] */
-	type LexFile = { lang: 'hbo' | 'grc'; t: Record<string, number[]>; k: [string, string, string][]; lex: Record<string, [string, string, string, string]>; morph: Record<string, string> };
+	/** [target book, chapter, verse, end chapter, end verse, votes or a note, text, folder of the target (default: bible)] */
+	type XrefFile = Record<string, [string, number, number, number, number, number | string, string, string?][]>;
+	/** t: per verse, an index into k per source word (Arabic: a list, one per part of the word); k: [strong, morph, root]; lex: strong → [lemma, transliteration, gloss, meaning] */
+	type LexFile = { lang: 'hbo' | 'grc' | 'ar'; t: Record<string, (number | number[])[]>; k: [string, string, string][]; lex: Record<string, [string, string, string, string]>; morph: Record<string, string> };
 	const loadLex = (book: string) => fetchJson<LexFile>(`lex:${book}`, `lex/${bookSlugOf(book)}.json`);
+	const onQuran = location.pathname.startsWith(`${BASE}quran/`);
 	const isTok = (n: Node | null): n is HTMLElement => n instanceof HTMLElement && (n.classList.contains('w') || n.classList.contains('o'));
 	/** The verse of a Hebrew/Greek word and the indexes of its parts (Hebrew prefixes and suffixes are separate tokens). */
 	function wordAt(w: HTMLElement) {
@@ -586,12 +587,12 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			return x;
 		};
 		if (e) {
-			line('lx-head', span('lx-lemma', e[0]), ' ', span('lx-tr', e[1]), ' ', span('lx-st', strong));
-			line('lx-gloss', e[2]);
+			line('lx-head', span('lx-lemma', e[0]), ' ', span('lx-tr', e[1]), ...(lex.lang === 'ar' ? [] : [' ', span('lx-st', strong)]));
+			if (e[2]) line('lx-gloss', e[2]);
 		}
 		if (morph) line('lx-morph', lex.morph[morph] ?? morph);
 		const r = rootKey ? lex.lex[rootKey] : undefined;
-		if (r) line('lx-root', 'Root: ', span('lx-lemma', r[0]), ` ${r[1]} · ${r[2]} `, span('lx-st', rootKey));
+		if (r) line('lx-root', 'Root: ', span('lx-lemma', r[0]), ...(lex.lang === 'ar' ? [` ${r[1]}`] : [` ${r[1]} · ${r[2]} `, span('lx-st', rootKey)]));
 		if (e?.[3]) line('lx-meaning', e[3]);
 		return card;
 	}
@@ -619,7 +620,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			lit = w ? [...root.querySelectorAll(`.w[data-w="${CSS.escape(w.dataset.w!)}"]`)] : [];
 			for (const el of lit) el.classList.add('hl');
 		});
-		// Hovering a Hebrew/Greek word shows its meaning, root and grammar (STEPBible lexicon, loaded per book on first hover).
+		// Hovering a Hebrew/Greek/Arabic word shows its meaning, root and grammar (public/lex/, loaded per book on first hover).
 		const tip = document.createElement('div');
 		tip.className = 'lex-tip';
 		tip.hidden = true;
@@ -636,9 +637,9 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			if (tipFor !== w) return;
 			const row = lex?.t[`${word.c}:${word.v}`];
 			if (!lex || !row) return void (tip.hidden = true);
-			tip.replaceChildren(...word.idx.map((i) => lexCard(lex, row[i])).filter((x): x is HTMLElement => !!x));
+			tip.replaceChildren(...word.idx.flatMap((i) => row[i] ?? []).map((k) => lexCard(lex, k)).filter((x): x is HTMLElement => !!x));
 			if (!tip.childElementCount) return void (tip.hidden = true);
-			tip.lang = lex.lang === 'hbo' ? 'he' : 'grc';
+			tip.lang = lex.lang === 'hbo' ? 'he' : lex.lang;
 			tip.hidden = false;
 			const r = w.getBoundingClientRect();
 			const tw = tip.offsetWidth;
@@ -837,7 +838,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			allLinks.push({ from: `vx:${k}`, to: `vxs:${k}` });
 		}
 
-		// Cross-references (OpenBible.info): loaded per book, one card per English verse, linked to it by a line.
+		// Cross-references (public/xref/): loaded per book, one card per English verse, linked to it by a line.
 		for (const content of root.querySelectorAll<HTMLElement>('[data-xref]')) {
 			const books: string[] = JSON.parse(content.dataset.xref!);
 			const col = colOfEl(content);
@@ -858,12 +859,14 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 					art.dataset.node = `xr:${k}`;
 					art.dataset.crumb = `${book} › ${c} › ${v}`;
 					const list = document.createElement('ul');
-					for (const [tb, tc, tv, zc, zv, votes, text] of refs) {
+					for (const [tb, tc, tv, zc, zv, why, text, folder = 'bible'] of refs) {
 						const li = document.createElement('li');
 						const a = document.createElement('a');
-						a.href = `${BASE}bible/${bookSlugOf(tb)}/#c${tc}v${tv}`;
-						a.textContent = `${tb} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
-						a.title = `${votes} votes on OpenBible.info`;
+						a.href = `${BASE}${folder}/${bookSlugOf(tb)}/#c${tc}v${tv}`;
+						// From The Bible, a surah's name alone would not say which book it is in.
+						const label = folder === 'quran' && !onQuran ? 'Quran' : tb;
+						a.textContent = `${label} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
+						a.title = `${label === tb ? '' : `${tb} ${tc}:${tv}. `}${typeof why === 'number' ? `${why} votes on OpenBible.info` : why}`;
 						li.title = text;
 						li.append(a, ' ', text);
 						list.append(li);
@@ -900,9 +903,9 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			});
 		}
 
-		// Each chapter's timeline heading follows the first passage of that chapter (no line drawn).
+		// Each timeline's heading follows the passage it starts at: data-tg is that item's id, or the start of it ("c12s": chapter 12's first).
 		for (const h of root.querySelectorAll<HTMLElement>('[data-tg]')) {
-			const first = root.querySelector<HTMLElement>(`.column-text [data-node^="c${h.dataset.tg}s"]`);
+			const first = root.querySelector<HTMLElement>(`.column-text [data-node^="${h.dataset.tg}"]`);
 			if (!first) continue;
 			const body = h.closest<HTMLElement>('.col-body')!;
 			anchors.set(`tg:${h.dataset.tg}`, { rect: () => h.getBoundingClientRect(), view: () => body.getBoundingClientRect(), col: colOfEl(h), highlight: () => {}, el: h, body });
@@ -1466,11 +1469,11 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			if (groups.length) {
 				const enBody = root.querySelector<HTMLElement>('.column-text .col-body')!;
 				const eb = enBody.getBoundingClientRect();
-				const yOf = (c: number) => {
-					const el = root.querySelector<HTMLElement>(`.column-text [data-node^="c${c}s"]`);
+				const yOf = (at: string) => {
+					const el = root.querySelector<HTMLElement>(`.column-text [data-node^="${at}"]`);
 					return el ? el.getBoundingClientRect().top - eb.top + enBody.scrollTop : undefined;
 				};
-				const ys = groups.map((g) => yOf(Number(g.dataset.tgc)));
+				const ys = groups.map((g) => yOf(g.dataset.tgc!));
 				const end = enBody.scrollHeight;
 				groups.forEach((g, k) => {
 					const y = ys[k];
@@ -2018,12 +2021,26 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		background: color-mix(in srgb, var(--sl-color-accent) 28%, transparent);
 		box-shadow: 0 0 0 0.12em color-mix(in srgb, var(--sl-color-accent) 28%, transparent);
 	}
+	/* A match the computer was not sure of: an outline instead of a filled highlight. */
+	.w.maybe.hl {
+		background: none;
+		box-shadow: none;
+		outline: 1px dashed var(--sl-color-accent);
+	}
 	.original {
 		font-size: var(--sl-text-base);
 		line-height: 1.7;
 	}
 	.original[lang='he'] {
 		font-size: var(--sl-text-lg);
+	}
+	.original[lang='ar'] .verses,
+	:global(.lex-tip[lang='ar'] .lx-lemma) {
+		font-family: 'Amiri Quran', serif;
+	}
+	.original[lang='ar'] .verses {
+		font-size: 1.4rem;
+		line-height: 2.3;
 	}
 	.text-node sup {
 		color: var(--sl-color-accent);

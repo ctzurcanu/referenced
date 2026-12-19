@@ -37,8 +37,11 @@ const yearOf = (start: string) => Number(start.match(/^-?\d+/)![0]);
 
 type Section = { c: number; v: number; title: string };
 
-/** A study surface for a whole book: chapters follow each other in every column. */
-export function bookSurface(book: string, chapterSizes: number[], sections: Section[]) {
+/**
+ * A study surface for a whole book: chapters follow each other in every column.
+ * `first`: the number of its first chapter (a surah of The Quran is a book whose one chapter has the surah's number).
+ */
+export function bookSurface(book: string, chapterSizes: number[], sections: Section[], first = 1) {
 	const lang = bookData(book).lang;
 	const mythicChapters = book === mythic.book ? Array.from({ length: mythic.lastChapter }, (_, i) => i + 1) : [];
 	const isMythic = (c: number) => mythicChapters.includes(c);
@@ -46,7 +49,7 @@ export function bookSurface(book: string, chapterSizes: number[], sections: Sect
 	const text = new Map<string, string>();
 	const items: { id: string; c: number; from: number; to: number; ref: string; title: string }[] = [];
 	chapterSizes.forEach((count, ci) => {
-		const c = ci + 1;
+		const c = ci + first;
 		for (const v of lookup(`${book} ${c}:1-${count}`, { skipMissing: true })[0]) text.set(key(c, v.verse), v.text);
 		const own = sections.filter((s) => s.c === c);
 		const starts = own.length && own[0].v === 1 ? own : [{ c, v: 1, title: `${book} ${c}` }, ...own];
@@ -91,13 +94,13 @@ export function bookSurface(book: string, chapterSizes: number[], sections: Sect
 		if (!it.chapters.includes(c)) it.chapters.push(c);
 		mapItems.set(id, it);
 	};
-	// ---- Time: one group per chapter ----
+	// ---- Time: one group per chapter (in The Quran, per section: a surah is one chapter, some of them very long) ----
 	type TimeItem = { id: string; label: Localized; start: string | number; end?: string | number };
-	const groups: { id: string; title: Localized; chapter: number; scale: 'calendar' | 'relative'; unit?: Localized; items: TimeItem[] }[] = [];
+	const groups: { id: string; title: Localized; chapter: number; at?: string; scale: 'calendar' | 'relative'; unit?: Localized; items: TimeItem[] }[] = [];
 
 	const bookMeta = meta(book);
 	chapterSizes.forEach((_, ci) => {
-		const c = ci + 1;
+		const c = ci + first;
 		const m = bookMeta[String(c)] ?? { places: [], events: [] };
 		const my = isMythic(c);
 		if (my && mythic.cosmos.chapters.includes(c))
@@ -148,10 +151,27 @@ export function bookSurface(book: string, chapterSizes: number[], sections: Sect
 					if (y < 0 && end >= 0) end += 1; // no year 0
 					g.items.push({ id, label: e.title, start: e.start, ...(years ? { end: String(end) } : {}) });
 				}
-				link(sectionOf(c, e.verses[0]), id, 'happened-during');
+				if (lang !== 'ar') link(sectionOf(c, e.verses[0]), id, 'happened-during');
 			}
 		}
-		if (g.items.length) groups.push(g);
+		if (lang === 'ar')
+			for (const s of items) {
+				const own = m.events.filter((e) => e.verses.some((v) => v >= s.from && v <= s.to));
+				if (!own.length) continue;
+				groups.push({
+					...g,
+					id: `t${s.id}`,
+					at: s.id,
+					title: s.ref,
+					items: own.map((e) => {
+						const { id, label, start, end } = g.items.find((i) => i.id === `e-${e.id}-c${c}`)!;
+						const here = `${id}-${s.id}`;
+						link(s.id, here, 'happened-during');
+						return { id: here, label, start, ...(end === undefined ? {} : { end }) };
+					}),
+				});
+			}
+		else if (g.items.length) groups.push(g);
 	});
 
 	const columns: unknown[] = [
@@ -159,7 +179,7 @@ export function bookSurface(book: string, chapterSizes: number[], sections: Sect
 		{
 			kind: 'original',
 			id: 'orig',
-			title: lang === 'hbo' ? { en: 'Hebrew (WLC)', ro: 'Ebraică (WLC)' } : { en: 'Greek (SBLGNT)', ro: 'Greacă (SBLGNT)' },
+			title: lang === 'ar' ? { en: 'Arabic (Tanzil)', ro: 'Arabă (Tanzil)' } : lang === 'hbo' ? { en: 'Hebrew (WLC)', ro: 'Ebraică (WLC)' } : { en: 'Greek (SBLGNT)', ro: 'Greacă (SBLGNT)' },
 			source: 'en',
 			items: [],
 		},

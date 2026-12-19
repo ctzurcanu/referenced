@@ -1,0 +1,41 @@
+---
+/** References for every text, map and date shown in The Quran. */
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+---
+
+<StarlightPage frontmatter={{ title: 'References', description: 'Where the Quran text, translation, grammar, references, places and dates come from.', tableOfContents: false, prev: false, next: false }}>
+	<ul>
+		<li>
+			<strong>Arabic:</strong> Tanzil Quran Text (Uthmani, version 1.1), © 2007–2026 <a href="https://tanzil.net">Tanzil Project</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, reproduced unchanged. Surah numbers, places and order of revelation from Tanzil's metadata, CC BY.
+		</li>
+		<li>
+			<strong>English:</strong> Translation by Talal Itani, <a href="https://clearquran.com">ClearQuran.com</a> (God edition), <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>, wording unchanged.
+		</li>
+		<li>
+			<strong>Section headings:</strong> Maulana Muhammad Ali, <em>The Holy Qur-án</em> (Woking, 1917), public domain, transcribed from <a href="https://archive.org/details/in.ernet.dli.2015.41790">scans at the Internet Archive</a>. They express that translator's reading. Surahs he did not divide carry their English name.
+		</li>
+		<li>
+			<strong>Word alignment (English ↔ Arabic):</strong> every word of surahs 1, 36, 67 and 78–114, the Throne Verse (2:255), 2:285–286 and 44 other verses was matched by an AI assistant (Claude) reading both texts. The rest is computed: on those same verses the computer's choice agreed for about 90% of the words. A dashed outline marks a match it was not sure of.
+		</li>
+		<li>
+			<strong>Grammar and roots:</strong> <a href="https://corpus.quran.com">Quranic Arabic Corpus</a> 0.4 by Kais Dukes, GNU General Public License, in the <a href="https://github.com/mustafa0x/quran-morphology">corrected version by mustafa0x</a>.
+		</li>
+		<li>
+			<strong>Word meanings:</strong> English <a href="https://en.wiktionary.org">Wiktionary</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, extracted by <a href="https://kaikki.org/dictionary/Arabic/">kaikki.org</a>. These are dictionary meanings of the base word, not of the verse.
+		</li>
+		<li>
+			<strong>References to The Bible:</strong> two kinds, named when you point at the reference. Some are passages cited in the notes of Maulana Muhammad Ali's 1917 translation (public domain), placed at the verse they discuss; they reflect his views. The others are parallels in story, law or wording chosen for this site with an AI assistant (Claude). A parallel does not mean the two texts agree. Bible text: Berean Standard Bible, public domain.
+		</li>
+		<li>
+			<strong>References inside The Quran:</strong> computed: the (at most two) verses that share the most distinctive words, compared by dictionary form. Point at a reference to see the shared words.
+		</li>
+		<li>
+			<strong>Places:</strong> named in the translation or identified by Muslim tradition; several are debated (al-Ahqaf, Mount Judi, the cave at Ephesus, the Trench at Najran). Biblical places use the coordinates of <a href="https://www.openbible.info/geo/">OpenBible.info</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the others were set for this site. Each surah is also linked to Mecca or Medina, where tradition places its revelation.
+		</li>
+		<li>
+			<strong>Dates:</strong> people shared with The Bible use the dates of <a href="https://github.com/robertrouse/theographic-bible-metadata">Theographic Bible Metadata</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, so both timelines agree; The Quran itself gives no such dates. Dates from 570 to 632 are the usual traditional ones, some of them approximate.
+		</li>
+		<li><strong>Arabic font:</strong> Amiri Quran, SIL Open Font License.</li>
+		<li><strong>Map tiles:</strong> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</li>
+	</ul>
+</StarlightPage>

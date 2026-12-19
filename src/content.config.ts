@@ -73,6 +73,8 @@ const timeColumn = z.object({
 				id: z.string(),
 				title: localized,
 				chapter: z.number().optional(),
+				// Id of the text item this timeline starts level with (default: the first item of its chapter).
+				at: z.string().optional(),
 				scale: z.enum(['calendar', 'relative']).default('calendar'),
 				unit: localized.optional(),
 				items: z.array(timeItem),

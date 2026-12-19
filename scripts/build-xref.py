@@ -2,6 +2,7 @@
 Cross-references from OpenBible.info (CC BY, https://www.openbible.info/labs/cross-references/), with BSB text.
 
 Usage: python3 scripts/build-xref.py <cross_references.txt> public/bible-index.json src/data/aligned public/xref [max-per-verse] [min-votes]
+Afterwards run scripts/build-quran.py again: it adds the links to The Quran to these files.
 Output: <out>/<book-slug>.json = {"C:V": [[target book, chapter, verse, end chapter, end verse, votes, BSB text]]}
 """
 import json, os, re, sys

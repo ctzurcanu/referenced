@@ -1,0 +1,25 @@
+---
+/** One page per surah of The Quran: Arabic, English, references, map and timeline in one linked study surface. */
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import StudySurface from '../../../components/StudySurface.astro';
+import { bookSurface } from '../../../lib/book-surface';
+import { bookSlug, quranIndex } from '../../../lib/bible-index';
+
+export function getStaticPaths() {
+	const all = quranIndex();
+	return all.map((s, i) => ({ params: { surah: bookSlug(s.book) }, props: { surah: s, prev: all[i - 1], next: all[i + 1] } }));
+}
+
+const { surah, prev, next } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const data = bookSurface(surah.book, surah.chapters, surah.sections, surah.n);
+const link = (s: typeof surah) => ({ href: `${base}quran/${bookSlug(s.book)}/`, label: `${s.n}. ${s.book} · ${s.english}` });
+const nav = {
+	prev: prev ? link(prev) : undefined,
+	next: next ? link(next) : { href: `${base}quran/references/`, label: 'References' },
+};
+---
+
+<StarlightPage frontmatter={{ title: `${surah.book} · ${surah.english}`, tableOfContents: false, pagefind: true, prev: false, next: false }}>
+	<StudySurface data={data} lang="en" verseAnchors nav={nav} />
+</StarlightPage>
