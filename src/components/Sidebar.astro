@@ -1,11 +1,13 @@
 ---
 /**
  * Sidebar override: a tree of relation types
- * (checkboxes show/hide them on study surfaces), The Bible (books → chapters → sections), The Quran (surahs → sections)
+ * (checkboxes show/hide them on study surfaces), the Hebrew Bible and New Testament (books → chapters → sections), The Quran (surahs → sections)
  * and Other Texts (the referenced Guide → its sections, then every study surface).
  */
 import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
 import { getCollection, getEntry, render } from 'astro:content';
+import { bibleIndex, bookSlug } from '../lib/bible-index';
+import { SIGN } from '../lib/scripture';
 
 const lang = Astro.locals.starlightRoute.lang?.startsWith('ro') ? 'ro' : 'en';
 const t = (v: string | Record<string, string>) => (typeof v === 'string' ? v : (v[lang] ?? v.en));
@@ -30,8 +32,17 @@ const onGuide = Astro.url.pathname.replace(/\/?$/, '/').endsWith('/guides/refere
 const guide = await getEntry('docs', 'guides/referenced-guide');
 const guideSections = guide ? (await render(guide)).headings.filter((h) => h.depth === 2) : [];
 const current = Astro.url.pathname.match(/\/(bible|quran)\/([^/]+)\/?$/);
-const onQuran = current?.[1] === 'quran';
-const L = lang === 'ro' ? { rel: 'Relații', bible: 'Biblia', quran: 'Coranul', texts: 'Alte texte', guide: 'Ghidul referenced' } : { rel: 'Relations', bible: 'The Bible', quran: 'The Quran', texts: 'Other Texts', guide: 'referenced Guide' };
+// The three trees. The Bible's index holds both testaments: each shows its own range of books.
+const books = bibleIndex();
+const split = books.findIndex((b) => b.book === 'Matthew');
+const currentBook = current && current[2] !== 'references' ? current[2] : '';
+const currentTree = !current ? '' : current[1] === 'quran' ? 'quran' : !currentBook ? '' : books.findIndex((b) => bookSlug(b.book) === currentBook) < split ? 'hebrew' : 'new';
+const trees = [
+	{ id: 'hebrew', folder: 'bible', from: 0, to: split },
+	{ id: 'new', folder: 'bible', from: split, to: books.length },
+	{ id: 'quran', folder: 'quran', from: 0, to: undefined },
+] as const;
+const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'Noul Testament', quran: 'Coranul', texts: 'Alte texte', guide: 'Ghidul referenced' } : { rel: 'Relations', hebrew: 'The Hebrew Bible', new: 'The New Testament', quran: 'The Quran', texts: 'Other Texts', guide: 'referenced Guide' };
 ---
 
 
@@ -68,14 +79,18 @@ const L = lang === 'ro' ? { rel: 'Relații', bible: 'Biblia', quran: 'Coranul', 
 	</details>
 
 	{
-		(['bible', 'quran'] as const).map((k) => (
-			<details open={(k === 'quran') === onQuran} class="tree">
-				<summary>{L[k]}</summary>
+		trees.map((k) => (
+			<details open={currentTree ? k.id === currentTree : k.id !== 'quran'} class="tree">
+				<summary>
+					{SIGN[k.id]} {L[k.id]}
+				</summary>
 				<div
 					class="book-tree"
-					data-index={`${base}${k}-index.json`}
-					data-base={`${base}${k}/`}
-					data-current-book={current?.[1] === k ? current[2] : ''}
+					data-index={`${base}${k.folder}-index.json`}
+					data-base={`${base}${k.folder}/`}
+					data-from={k.from}
+					data-to={k.to}
+					data-current-book={k.id === currentTree ? currentBook : ''}
 				/>
 			</details>
 		))
@@ -142,7 +157,7 @@ const L = lang === 'ro' ? { rel: 'Relații', bible: 'Biblia', quran: 'Coranul', 
 		});
 	sync();
 
-	// ---- Trees of The Bible and The Quran, built from cached JSON indexes ----
+	// ---- Trees of the Hebrew Bible, the New Testament and The Quran, built from cached JSON indexes ----
 	// A surah has a number `n` and one chapter, so its sections sit directly under it.
 	type Book = { book: string; n?: number; english?: string; chapters: number[]; sections: { c: number; v: number; title: string }[] };
 	for (const host of document.querySelectorAll<HTMLElement>('.book-tree')) {
@@ -152,7 +167,8 @@ const L = lang === 'ro' ? { rel: 'Relații', bible: 'Biblia', quran: 'Coranul', 
 		const curCh = Number(location.hash.match(/^#c(\d+)/)?.[1] ?? 1);
 		fetch(host.dataset.index!, { cache: 'force-cache' })
 			.then((r) => r.json())
-			.then((books: Book[]) => {
+			.then((all: Book[]) => {
+				const books = all.slice(Number(host.dataset.from), host.dataset.to ? Number(host.dataset.to) : undefined);
 				const ul = document.createElement('ul');
 				for (const b of books) {
 					const li = document.createElement('li');

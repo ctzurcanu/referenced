@@ -17,7 +17,7 @@ export default defineConfig({
 			favicon: '/rfr.svg',
 			head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${base.replace(/\/?$/, '/')}rfr.png` } }],
 			customCss: ['@fontsource/roboto-condensed/400.css', '@fontsource/roboto-condensed/400-italic.css', '@fontsource/roboto-condensed/600.css', '@fontsource/roboto-condensed/700.css', '@fontsource/amiri-quran/400.css', './src/styles/custom.css'],
-			// Adds the relation-type tree, The Bible and The Quran under the normal sidebar.
+			// Adds the relation-type tree, the Hebrew Bible, the New Testament and The Quran under the normal sidebar.
 			components: {
 				Sidebar: './src/components/Sidebar.astro',
 				PageTitle: './src/components/PageTitle.astro',
@@ -30,7 +30,7 @@ export default defineConfig({
 				root: { label: 'English', lang: 'en' },
 				ro: { label: 'Română', lang: 'ro' },
 			},
-			// No hand-made sidebar sections: the sidebar shows the relation types, The Bible and The Quran.
+			// No hand-made sidebar sections: the sidebar shows the relation types, the Hebrew Bible, the New Testament and The Quran.
 			sidebar: [],
 		}),
 	],

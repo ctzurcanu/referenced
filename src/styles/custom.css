@@ -1,6 +1,13 @@
+/* ✡ ✝ ☪ look the same on every device: three characters cut from Noto Sans Symbols (SIL Open Font License). */
+@font-face {
+	font-family: 'Scripture Symbols';
+	src: url('../assets/fonts/scripture-symbols.woff') format('woff');
+	font-display: swap;
+	unicode-range: U+2721, U+271D, U+262A;
+}
 /* Roboto Condensed wherever it has the glyphs (Latin, Greek); Hebrew falls back to the system font. */
 :root {
-	--sl-font: 'Roboto Condensed';
+	--sl-font: 'Scripture Symbols', 'Roboto Condensed';
 	/* Narrow sidebar (2/3 of Starlight's default). */
 	--sl-sidebar-width: 12.5rem;
 	--sl-sidebar-pad-x: 0.5rem;

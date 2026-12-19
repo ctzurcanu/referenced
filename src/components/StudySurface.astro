@@ -7,6 +7,7 @@ import { getCollection, getEntry, render, type CollectionEntry } from 'astro:con
 import { bookData, bookSlug, joinEn, lookup, parseRef, type EnToken } from '../lib/bible';
 import { endOf, formatParts, formatRange, parseWhen } from '../lib/time';
 import { MARK } from '../lib/remark-marks.mjs';
+import { signOf } from '../lib/scripture';
 
 interface Props {
 	/** Id of a surface in src/content/surfaces/ … */
@@ -328,8 +329,8 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 								)}
 								{c.passages.map(({ id, title, ref, book, groups, Content }) => (
 									<article class="node text-node" data-node={id}>
-										<h3>{title}</h3>
-										{ref && title !== ref && <p class="ref">{ref}</p>}
+										<h3>{book && new RegExp(`^${book} \\d`).test(title) ? `${signOf(book)} ${title}` : title}</h3>
+										{ref && title !== ref && <p class="ref">{signOf(book!)} {ref}</p>}
 										{groups?.map((group, gi) => (
 											<p class="verses">
 												{gi > 0 && <span class="gap">… </span>}
@@ -338,7 +339,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 														<sup
 															data-anchor={verseAnchors ? `c${v.chapter}v${v.verse}` : undefined}
 															data-vx={`${book}:${v.chapter}:${v.verse}`}
-															data-crumb={`${book} › ${v.chapter} › ${title} › ${v.verse}`}
+															data-crumb={`${signOf(book!)} ${book} › ${v.chapter} › ${title} › ${v.verse}`}
 														>
 															{v.verse}
 														</sup>
@@ -406,13 +407,13 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 							<div class="col-content">
 								{c.mirrors.map((m) => (
 									<article class="node text-node original" data-node={`${m.id}~src`} data-mirror={m.id} lang={m.lang === 'hbo' ? 'he' : m.lang} dir={m.lang === 'grc' ? 'ltr' : 'rtl'}>
-										<p class="ref" dir="ltr">{m.ref}</p>
+										<p class="ref" dir="ltr">{signOf(m.book)} {m.ref}</p>
 										{m.groups.map((group, gi) => (
 											<p class="verses">
 												{gi > 0 && <span class="gap">… </span>}
 												{group.map((v) => (
 													<Fragment>
-														<sup data-vxs={`${m.book}:${v.chapter}:${v.verse}`} data-crumb={`${m.book} › ${v.chapter} › ${m.title} › ${v.verse}`}>
+														<sup data-vxs={`${m.book}:${v.chapter}:${v.verse}`} data-crumb={`${signOf(m.book)} ${m.book} › ${v.chapter} › ${m.title} › ${v.verse}`}>
 															{v.verse}
 														</sup>
 														{v.tokens.map((tk) => (
@@ -481,6 +482,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	import L from 'leaflet';
 	import 'leaflet/dist/leaflet.css';
 	import { HIDDEN_EVENT, readHidden } from '../lib/relation-filter';
+	import { SIGN, signOf } from '../lib/scripture';
 	import { relativeTicks, ticks as calendarTicks } from '../lib/time';
 
 	// The header's Search box spans exactly the first visible column (left edge and width).
@@ -857,7 +859,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 					const art = document.createElement('article');
 					art.className = 'node text-node xref-node';
 					art.dataset.node = `xr:${k}`;
-					art.dataset.crumb = `${book} › ${c} › ${v}`;
+					art.dataset.crumb = `${signOf(book)} ${book} › ${c} › ${v}`;
 					const list = document.createElement('ul');
 					for (const [tb, tc, tv, zc, zv, why, text, folder = 'bible'] of refs) {
 						const li = document.createElement('li');
@@ -865,7 +867,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 						a.href = `${BASE}${folder}/${bookSlugOf(tb)}/#c${tc}v${tv}`;
 						// From The Bible, a surah's name alone would not say which book it is in.
 						const label = folder === 'quran' && !onQuran ? 'Quran' : tb;
-						a.textContent = `${label} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
+						a.textContent = `${folder === 'quran' ? SIGN.quran : signOf(tb)} ${label} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
 						a.title = `${label === tb ? '' : `${tb} ${tc}:${tv}. `}${typeof why === 'number' ? `${why} votes on OpenBible.info` : why}`;
 						li.title = text;
 						li.append(a, ' ', text);

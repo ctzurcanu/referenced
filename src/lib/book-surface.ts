@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { bookData, bookSlug, lookup } from './bible';
+import { signOf } from './scripture';
 import mythic from '../data/mythic.json';
 
 type Localized = string | Record<string, string>;
@@ -120,11 +121,11 @@ export function bookSurface(book: string, chapterSizes: number[], sections: Sect
 			for (const v of p.verses) anchor(c, v, names, id, 'located-at');
 		}
 
-		const g = { id: `t${c}`, title: `${book} ${c}`, chapter: c, scale: 'calendar' as 'calendar' | 'relative', unit: undefined as Localized | undefined, items: [] as TimeItem[] };
+		const g = { id: `t${c}`, title: `${signOf(book)} ${book} ${c}`, chapter: c, scale: 'calendar' as 'calendar' | 'relative', unit: undefined as Localized | undefined, items: [] as TimeItem[] };
 		if (my && c === 1) {
 			g.scale = 'relative';
 			g.unit = { en: 'Day', ro: 'Ziua' };
-			g.title = { en: `${book} ${c} · days of creation`, ro: `${book} ${c} · zilele creației` };
+			g.title = { en: `${signOf(book)} ${book} ${c} · days of creation`, ro: `${signOf(book)} ${book} ${c} · zilele creației` };
 			for (const d of mythic.days.items) {
 				const [r, w] = d.mark;
 				const [dc, v] = r.split(':').map(Number);
@@ -136,7 +137,7 @@ export function bookSurface(book: string, chapterSizes: number[], sections: Sect
 			if (my) {
 				g.scale = 'relative';
 				g.unit = { en: 'Year', ro: 'Anul' };
-				g.title = { en: `${book} ${c} · years from creation`, ro: `${book} ${c} · ani de la creație` };
+				g.title = { en: `${signOf(book)} ${book} ${c} · years from creation`, ro: `${signOf(book)} ${book} ${c} · ani de la creație` };
 			}
 			for (const e of m.events) {
 				const y = yearOf(e.start);
@@ -162,7 +163,7 @@ export function bookSurface(book: string, chapterSizes: number[], sections: Sect
 					...g,
 					id: `t${s.id}`,
 					at: s.id,
-					title: s.ref,
+					title: `${signOf(book)} ${s.ref}`,
 					items: own.map((e) => {
 						const { id, label, start, end } = g.items.find((i) => i.id === `e-${e.id}-c${c}`)!;
 						const here = `${id}-${s.id}`;
