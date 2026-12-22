@@ -27,7 +27,7 @@ npm run preview   # serve dist/ locally
 
 Publishing to GitHub Pages: the deploy workflow sets `SITE` and `BASE_PATH`, which `astro.config.mjs` reads. In the repository settings, set the Pages source to "GitHub Actions".
 
-The other files in `scripts/` (`build-aligned.py`, `build-lex.py`, `build-xref.py`, `build-references.py`, `build-backlinks.py`, `build-chapter-meta.py`) rebuild the word alignment, lexicon, cross-reference and per-chapter data from their open sources. You only need them to refresh that data; each script's header says how to run it.
+The other files in `scripts/` (`build-aligned.py`, `build-lex.py`, `build-xref.py`, `build-references.py`, `build-parallels.py`, `build-backlinks.py`, `build-chapter-meta.py`) rebuild the word alignment, lexicon, cross-reference and per-chapter data from their open sources. You only need them to refresh that data; each script's header says how to run it.
 
 ## Where things live
 

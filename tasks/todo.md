@@ -104,3 +104,18 @@ On the matched verses the model agrees for 90.1% of 7,453 words. No openly licen
 - [x] A column like Cross-References on /docs/referenced-guide, each section level with its examples (`src/components/GuideExamples.astro`, `src/data/guide-examples.json`)
 - [x] A wrong heading, verse, surface or relation type fails the build
 - [x] Checked: every link opens its verse and shows the feature; full build with BASE_PATH passes; dark theme and phone width
+
+# Corpus Coranicum and United Bible Societies
+
+- [x] 694 links from Corpus Coranicum and 3,446 parallels from the UBS Paratext database added to the merged references (`scripts/build-parallels.py`, credits in `src/data/reference-sources.json`); records on a motif (more than ten passages of The Quran) left out, UBS groups of more than five passages only confirm existing links
+- [x] 20 of the 694 are another outline of a parallel already listed: it keeps its id and passages and gains the source
+- [x] The References chapters say that the merged references are offered under CC BY-SA 4.0
+- [x] On a verse's card the parallels with The Quran are limited too; the rest open with its button. Without this, cards of Psalms moved up to 1,600 px from their verses
+- [x] Checked: 108,957 lines all have a target and typed ones a way back; the 966 earlier Quran–Bible links keep their ids; cards of Psalms, Genesis, Matthew, Luke and Exodus against the old site; build with BASE_PATH passes
+- [x] Published 2026-12-22
+
+# Papyrus 46, Galatians (trial of manuscript pages)
+
+- [x] /docs/p46-galatians, made by `scripts/build-manuscript.py` from the IGNTP transcription: 139 verses, each joined to its verse; 111 words that differ from the SBLGNT in bold, and the words it lacks
+- [ ] Decide on more manuscripts after she has seen it
+- [x] Published 2026-12-22

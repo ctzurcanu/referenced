@@ -1023,6 +1023,8 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 					// Cards taller than their verses push the others away from theirs: a card has room for a few lines.
 					// The Treasury alone (t) serves the verses that no other source has anything for: one line of it is enough.
 					let room = onQuran ? 2 : refs.some(([, , , , , from]) => from !== 't') ? usual : 1;
+					// Parallels between The Quran and The Bible that a card shows, with their text and again in short; the rest open with its button.
+					const betweenShown = onQuran ? 3 : usual - 1;
 					const texts: { li: HTMLElement; type: string; says: string; a: HTMLElement }[] = [];
 					for (const [tb, tc, tv, zc, zv, from, text = '', kind, , flags = 0, note] of refs) {
 						const type = kind || GENERAL;
@@ -1035,28 +1037,31 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 						const label = toQuran && !onQuran ? 'Quran' : tb;
 						a.textContent = `${signOf(tb)} ${label} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
 						a.title = `${label === tb ? '' : `${tb} ${tc}:${tv}. `}${type === GENERAL ? '' : `${says}. `}${note ? `${note}. ` : ''}Source: ${sourceNames(from)}`;
-						// The signs ☪ and ✡ or ✝ already tell what a parallel between The Quran and The Bible is; these are few, and always shown.
+						// The signs ☪ and ✡ or ✝ already tell what a parallel between The Quran and The Bible is. The first few are always shown.
 						const between = toQuran !== onQuran;
 						const named = between || type === GENERAL ? '' : says;
 						if (flags & COMPACT) {
 							if (text) a.title += `\n${text}`;
-							// The parallels of a section that began earlier are the same at all its verses.
-							put(flags & BEGAN && type === 'parallel' ? kept : short, type, named, a);
+							// The parallels of a section that began earlier are the same at all its verses; so are those of a whole psalm.
+							const again = flags & BEGAN && (type === 'parallel' || (between && usual === 2));
+							if (again) put(kept, type, between ? rel.label : named, a);
+							else put(short, type, named, a);
 							continue;
 						}
 						const li = lineOf(type);
 						li.title = text;
 						li.append(a, ' ', text);
-						if (between) full.push(li);
+						if (between && full.length < betweenShown) full.push(li);
+						else if (between) put(kept, type, says, a), (a.title += `\n${text}`);
 						else texts.push({ li, type, says: named, a });
 					}
 					const shortLines: HTMLElement[] = [];
 					for (const line of short.values()) {
 						const between = !line.says && line.type !== GENERAL;
-						const n = between ? line.links.length : Math.max(0, Math.min(2, room));
+						const n = between ? betweenShown : Math.max(0, Math.min(2, room));
 						if (n) shortLines.push(shortLine({ ...line, links: line.links.slice(0, n) }));
 						if (!between && n) room -= Math.min(n, line.links.length) + (line.says.length > 16 ? 1 : 0); // a long name fills a line
-						for (const a of line.links.slice(n)) put(kept, line.type, line.says, a);
+						for (const a of line.links.slice(n)) put(kept, line.type, between ? data.relations[line.type].label : line.says, a);
 					}
 					const chosen: HTMLElement[] = [];
 					for (const { li, type, says, a } of texts) {

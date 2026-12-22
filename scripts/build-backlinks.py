@@ -69,8 +69,11 @@ length = lambda p: sum(1 for _ in covered(p))
 def close(p, q):
     return nested(p, q) and 2 * min(length(p), length(q)) >= max(length(p), length(q))
 
+shared = lambda p, q: min(length(p), length(q)) / max(length(p), length(q))
+
 links, merged = [], set()
 exact, near = {}, defaultdict(list)  # (a, b) -> link; verse of a, verse of b -> typed links that cover them
+beside = defaultdict(list)  # surah, book of The Bible -> links between them
 def register(l):
     exact[l.a, l.b] = l
     if l.kind in ('quotes', 'alludes', 'parallel'):
@@ -86,6 +89,8 @@ def add(a, b, kind, source, note='', votes=0):
         for x in [x for x in near.get((a[:3], b[0]), ()) if x not in merged]:
             if not l or l in merged: l = same(x, a, b, kind) and x
             elif same(x, l.a, l.b, l.kind): absorb(l, x)  # now that l is wider
+    if not l and kind == 'quran-bible':  # another outline of the same parallel; the first one keeps its passages and id
+        l = max((x for x in beside[a[0], b[0]] if close(a, x.a) and close(b, x.b)), key=lambda x: shared(a, x.a) * shared(b, x.b), default=None)
     if l:
         l.join(source, '' if kind == 'cross-reference' and l.kind != kind else note)
         l.votes = max(l.votes, votes)
@@ -93,6 +98,7 @@ def add(a, b, kind, source, note='', votes=0):
     l = Link(a, b, kind, source, note, votes)
     links.append(l)
     register(l)
+    if kind in ('quran-bible', 'cited'): beside[a[0], b[0]].append(l)
 def same(x, a, b, kind):
     """Is a > b (or b > a) the relationship x? If so, x takes the wider passages, unless a > b is a general reference."""
     for p, q in ((a, b), (b, a)):
@@ -119,10 +125,12 @@ def absorb(l, y):
     for k in ((y.a, y.b), (y.b, y.a)):
         if exact.get(k) is y: del exact[k]
 
-given = []
+given, confirms = [], []
 for s in load('src/data/reference-sources.json'):
     if os.path.exists(os.path.join(root, f'src/data/references/{s["id"]}.json')) and s['id'] != 'openbible':
-        given += [(kind, s['key'], parse(a), parse(b), note) for a, b, kind, note in load(f'src/data/references/{s["id"]}.json')['links']]
+        file = load(f'src/data/references/{s["id"]}.json')
+        given += [(kind, s['key'], parse(a), parse(b), note) for a, b, kind, note in file['links']]
+        confirms += [(s['key'], parse(a), parse(b)) for a, b, *_ in file.get('confirms', [])]
 for name, refs in load('src/data/references/quran.json').items():
     for k, l in refs.items():
         c, v = map(int, k.split(':'))
@@ -131,7 +139,7 @@ print('to or from a verse without text, left out:', sum(not (shown(g[2]) and sho
 given = [g for g in given if shown(g[2]) and shown(g[3])]
 # The best founded type first: it stays the type of a link that others give without one.
 RANK = ['quotes', 'alludes', 'parallel', 'same-name', 'cited', 'quran-bible', 'wording', 'cross-reference']
-typed = sorted((g for g in given if g[0] != 'cross-reference'), key=lambda g: (RANK.index(g[0]), g[1] != 'w'))
+typed = sorted((g for g in given if g[0] != 'cross-reference'), key=lambda g: (RANK.index(g[0]), g[1] == 'a', g[1] != 'w'))  # a (Corpus Coranicum) after the site's own parallels, which it may confirm
 for kind, sources, a, b, note in typed: add(a, b, kind, sources, note)
 for name, refs in load('src/data/references/openbible.json').items():
     for k, l in refs.items():
@@ -141,6 +149,9 @@ for name, refs in load('src/data/references/openbible.json').items():
 for kind, sources, a, b, note in given:
     if kind == 'cross-reference': add(a, b, kind, sources, note)
 links = [l for l in links if l not in merged]
+# What a source says too broadly to make a link of its own is added to the links that exist.
+for source, a, b in confirms:
+    if l := exact.get((a, b)) or exact.get((b, a)): l.join(source)
 ids = [f'{show(l.a)}>{show(l.b)}' for l in links]
 assert len(set(ids)) == len(ids)
 
