@@ -4,7 +4,7 @@ Builds every data file of The Quran, in the same formats the Bible books use (ea
   src/data/chapter-meta/<surah>.json  places and events
   public/lex/<surah>.json             hover lexicon of the Arabic words
   public/xref/<surah>.json            parallels in The Bible, then related verses in The Quran
-  public/xref/<Bible book>.json       gets the same parallels in the other direction, after its own references
+  public/xref/<Bible book>.json       gets the same parallels in the other direction (scripts/build-backlinks.py)
   public/quran-index.json             surah list with section headings (sidebar)
 
 Usage: python3 -I scripts/build-quran.py <tanzil-uthmani.txt> <clearquran.txt> <quran-morphology.txt> <wiktionary-arabic.jsonl>
@@ -16,7 +16,7 @@ Names, headings, places, events and Bible parallels are kept by hand in src/data
 The word alignment is computed here (a hidden Markov model with dictionary evidence); verses in src/data/quran-words.json were checked by hand.
   That file holds, for each English word of a verse, the number of its Arabic word (from 0, without pause marks and the opening basmala).
 """
-import hashlib, json, math, multiprocessing, os, re, sys
+import hashlib, json, math, multiprocessing, os, re, runpy, sys
 from collections import Counter, defaultdict
 
 tanzil, itani, morphology, wiktionary = sys.argv[1:5]
@@ -368,7 +368,6 @@ for b in bible_slugs:
 
 has = lambda w, t: re.search(rf'(?<!\w){re.escape(w)}(?!\w)', t)
 out_index, stats = [], Counter()
-back = defaultdict(lambda: defaultdict(list))  # Bible book -> verse -> the Quran verses that point to it
 for s, (title, english) in enumerate(surahs, 1):
     count = max(v for a, v in en if a == s)
     book = {'lang': 'ar', 'verses': {}}
@@ -412,7 +411,6 @@ for s, (title, english) in enumerate(surahs, 1):
         lex['t'][f'{s}:{v}'] = row
         refs = list(parallels(f'{s}:{v}'))
         stats['bible refs'] += len(refs)
-        for book_, c, a, _, z, why, _ in refs: back[book_][f'{c}:{a}'].append((s, v, z, why))
         for (rs, rv), sh in related((s, v)):
             refs.append([name(rs), rs, rv, rs, rv, 'Shares the words ' + '، '.join(sh), short(en[rs, rv], 200), 'quran'])
             stats['quran refs'] += 1
@@ -447,18 +445,7 @@ for s, (title, english) in enumerate(surahs, 1):
     dump(xref, 'public/xref', slug(title) + '.json')
 dump(out_index, 'public/quran-index.json')
 
-# ---- The same parallels seen from The Bible (run again after scripts/build-xref.py, which rewrites these files) ----
-for b in load(at('public/bible-index.json')):
-    path = f'public/xref/{slug(b["book"])}.json'
-    old = load(at(path))
-    new = {k: [r for r in refs if len(r) < 8] for k, refs in old.items()}  # drop the links of an earlier run
-    new = {k: refs for k, refs in new.items() if refs}
-    for k, links in back[b['book']].items():
-        c, a = k.split(':')
-        for s, v, z, why in sorted(links, key=lambda x: (not x[3].startswith('Cited'), x[:2])):
-            passage = f'{b["book"]} {k}' + (f'–{z}' if z > int(a) else '')
-            note = f'{passage} is cited at this verse in Maulana Muhammad Ali’s commentary, 1917' if why.startswith('Cited') else f'Parallel to {passage}, chosen for this site'
-            new.setdefault(k, []).append([name(s), s, v, s, v, note, short(en[s, v], 200), 'quran'])
-            stats['links back from The Bible'] += 1
-    if new != old: dump(new, path)
 print(dict(stats))
+
+# ---- The same parallels seen from The Bible ----
+runpy.run_path(at('scripts/build-backlinks.py'))

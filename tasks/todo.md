@@ -73,3 +73,11 @@ On the matched verses the model agrees for 90.1% of 7,453 words. No openly licen
 
 - [x] "The Hebrew Bible - Genesis 1:13 | referenced", changed together with the address (`nameVerse` in `StudySurface.astro`)
 - [x] Same form for the New Testament, the Quran, the references pages and Other Texts
+
+# Links back from every verse of a parallel
+
+- [x] A parallel that covers several Bible verses is listed at each of them under one id: 966 relationships, 1,983 links back (`scripts/build-backlinks.py`, run by `scripts/build-quran.py`; data entries carry the id)
+- [x] At the later verses of a passage the links share one short line; the note and text show when you point at them
+- [x] Counts are by id: column header, References tree, totals (`counts` in `StudySurface.astro`, `reference-totals.ts`)
+- [x] Checked: totals and static text of all 1570 pages unchanged; counts match the data at 25 scroll positions in Genesis, Exodus, Luke and Maryam; a scroll step takes as long as before
+- [ ] Not changed: OpenBible.info's own references, mostly one-way (11,363 of 46,353 are answered from the first verse they point to)

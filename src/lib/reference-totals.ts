@@ -32,8 +32,9 @@ function countBook(book: string, chapters: number[], sections: { c: number; v: n
 		out[l.type] = (out[l.type] ?? 0) + 1;
 	}
 	const { verses } = bookData(book);
-	const xref: Record<string, unknown[]> = JSON.parse(readFileSync(join(process.cwd(), 'public/xref', `${bookSlug(book)}.json`), 'utf8'));
-	out['cross-reference'] = Object.entries(xref).reduce((n, [verse, refs]) => n + (verses[verse] ? refs.length : 0), 0);
+	const xref: Record<string, unknown[][]> = JSON.parse(readFileSync(join(process.cwd(), 'public/xref', `${bookSlug(book)}.json`), 'utf8'));
+	// A relationship that covers several verses is listed at each of them, under one id (r[8]).
+	out['cross-reference'] = new Set(Object.entries(xref).flatMap(([verse, refs]) => (verses[verse] ? refs.map((r, i) => r[8] ?? `${verse}#${i}`) : []))).size;
 	return out;
 }
 
