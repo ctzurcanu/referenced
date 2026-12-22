@@ -1,13 +1,15 @@
 ---
 /** The Quran's last "chapter": totals of its references, then the sources of every text, map and date. */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import ReferenceSources from '../../components/ReferenceSources.astro';
 import ReferenceTotals from '../../components/ReferenceTotals.astro';
 import { partTotal, partTotals } from '../../lib/reference-totals';
 ---
 
 <StarlightPage frontmatter={{ title: `References: ${partTotal('quran')}`, description: 'Where the Quran text, translation, grammar, references, places and dates come from.', tableOfContents: false, prev: false, next: false, head: [{ tag: 'title', content: 'The Quran - References | referenced' }] }}>
 	<ReferenceTotals books={partTotals('quran')} unit="Surah" />
-	<h2>Sources</h2>
+	<ReferenceSources books={partTotals('quran')} />
+	<h2>Sources of the texts, maps and dates</h2>
 	<ul>
 		<li>
 			<strong>Arabic:</strong> Tanzil Quran Text (Uthmani, version 1.1), © 2007–2026 <a href="https://tanzil.net">Tanzil Project</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, reproduced unchanged. Surah numbers, places and order of revelation from Tanzil's metadata, CC BY.
@@ -27,12 +29,7 @@ import { partTotal, partTotals } from '../../lib/reference-totals';
 		<li>
 			<strong>Word meanings:</strong> English <a href="https://en.wiktionary.org">Wiktionary</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, extracted by <a href="https://kaikki.org/dictionary/Arabic/">kaikki.org</a>. These are dictionary meanings of the base word, not of the verse.
 		</li>
-		<li>
-			<strong>References to The Bible:</strong> two kinds, named when you point at the reference. Some are passages cited in the notes of Maulana Muhammad Ali's 1917 translation (public domain), placed at the verse they discuss; they reflect his views. The others are parallels in story, law or wording chosen for this site with an AI assistant (Claude). A parallel does not mean the two texts agree. Bible text: Berean Standard Bible, public domain.
-		</li>
-		<li>
-			<strong>References inside The Quran:</strong> computed: the (at most two) verses that share the most distinctive words, compared by dictionary form. Point at a reference to see the shared words.
-		</li>
+		<li><strong>English of The Bible:</strong> Berean Standard Bible (BSB), public domain.</li>
 		<li>
 			<strong>Places:</strong> named in the translation or identified by Muslim tradition; several are debated (al-Ahqaf, Mount Judi, the cave at Ephesus, the Trench at Najran). Biblical places use the coordinates of <a href="https://www.openbible.info/geo/">OpenBible.info</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the others were set for this site. Each surah is also linked to Mecca or Medina, where tradition places its revelation.
 		</li>

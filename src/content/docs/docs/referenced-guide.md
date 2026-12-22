@@ -4,6 +4,8 @@ head:
   - tag: title
     content: Other Texts - referenced Guide | referenced
 description: How to install and run referenced, and how to build linked study sites like the Bible from .md and .json files.
+# The examples column (src/data/guide-examples.json) takes the place of the list of sections; the sidebar has them.
+tableOfContents: false
 ---
 
 referenced turns plain `.md` and `.json` files into a linked study site: columns of text, original language, images, maps and timelines, joined by typed, coloured links. The Bible pages and every entry under **Other Texts** are built this way.
@@ -25,7 +27,7 @@ npm run preview   # serve dist/ locally
 
 Publishing to GitHub Pages: the deploy workflow sets `SITE` and `BASE_PATH`, which `astro.config.mjs` reads. In the repository settings, set the Pages source to "GitHub Actions".
 
-The other files in `scripts/` (`build-aligned.py`, `build-lex.py`, `build-xref.py`, `build-chapter-meta.py`) rebuild the word alignment, lexicon, cross-reference and per-chapter data from their open sources. You only need them to refresh that data; each script's header says how to run it.
+The other files in `scripts/` (`build-aligned.py`, `build-lex.py`, `build-xref.py`, `build-references.py`, `build-backlinks.py`, `build-chapter-meta.py`) rebuild the word alignment, lexicon, cross-reference and per-chapter data from their open sources. You only need them to refresh that data; each script's header says how to run it.
 
 ## Where things live
 
@@ -37,6 +39,7 @@ The other files in `scripts/` (`build-aligned.py`, `build-lex.py`, `build-xref.p
 | Relation types (link kinds and colours) | `src/data/relations.json` |
 | Bible text, alignment, chapter data | `src/data/bible/`, `src/data/aligned/`, `src/data/chapter-meta/` |
 | Normal doc pages, like this one | `src/content/docs/` |
+| Examples beside this Guide, by section | `src/data/guide-examples.json` |
 | Schema of every column kind | `src/content.config.ts` |
 
 ## A study surface
@@ -88,7 +91,7 @@ The Greek (NT) or Hebrew (OT) of a text column's verses, word-aligned to it. Hov
 
 ### xref
 
-Cross-references (OpenBible.info) for the verses of a text column:
+Cross-references for the verses of a text column. They come from the collections in `src/data/references/` (credits in `src/data/reference-sources.json`); `scripts/build-backlinks.py` merges the links several sources share:
 
 ```json
 { "kind": "xref", "id": "xr", "title": "Cross-references", "source": "acts" }

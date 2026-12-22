@@ -1,0 +1,242 @@
+---
+/**
+ * The referenced Guide with a column of examples beside it, styled like the Cross-References column of a surface.
+ * The examples are in src/data/guide-examples.json, under the id of the heading they belong to ("" is the text before
+ * the first heading). Each section and its examples share a row, so they stay level. An unknown heading, verse,
+ * surface or relation type fails the build.
+ */
+import { getCollection, getEntry } from 'astro:content';
+import examples from '../data/guide-examples.json';
+import { lookup, parseRef } from '../lib/bible';
+import { bookPath, signOf, verseHash } from '../lib/scripture';
+
+interface Props {
+	/** The Guide's text, as HTML. */
+	html: string;
+}
+type Example = { ref?: string; surface?: string; note: string; type?: string };
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const relations = new Map((await getCollection('relations')).map((r) => [r.id, r.data]));
+
+async function resolve({ ref, surface, note, type }: Example) {
+	const color = type ? relations.get(type)?.color : undefined;
+	if (type && !color) throw new Error(`[guide-examples] "${type}" is not a relation type with a color`);
+	if (surface) {
+		const s = await getEntry('surfaces', surface);
+		if (!s) throw new Error(`[guide-examples] no surface "${surface}"`);
+		const title = typeof s.data.title === 'string' ? s.data.title : s.data.title.en;
+		return { href: `${base}docs/${surface}`, label: title, text: undefined, note, color };
+	}
+	const { book, ranges } = parseRef(ref!)!;
+	const { chapter, from } = ranges[0];
+	return { href: `${base}${bookPath(book, chapter)}#${verseHash(book, chapter, from)}`, label: `${signOf(book)} ${ref}`, text: lookup(ref!)[0][0].text, note, color };
+}
+
+// Cut the text before each heading.
+const parts = Astro.props.html.split(/(?=<div class="sl-heading-wrapper)/);
+const left = new Map<string, Example[]>(Object.entries(examples));
+const rows = await Promise.all(
+	parts.map(async (html, i) => {
+		const id = i ? (html.match(/<h\d[^>]* id="([^"]+)"/)?.[1] ?? '') : '';
+		const own = left.get(id) ?? [];
+		left.delete(id);
+		return { html, items: await Promise.all(own.map(resolve)) };
+	}),
+);
+if (left.size) throw new Error(`[guide-examples] no heading in the Guide for: ${[...left.keys()].join(', ')}`);
+const total = rows.reduce((n, r) => n + r.items.length, 0);
+---
+
+{/* Written in the page: this component's stylesheet is loaded on every page, and only the Guide may be this wide. */}
+<style is:inline>
+	:root:root { --sl-content-width: 90rem; }
+</style>
+<div class="guide" data-guide>
+	<div class="head not-content">
+		<div class="crumb">
+			<span class="ct">Examples</span>
+			<span class="cnt" title="Examples in this Guide">{total}</span>
+			<button type="button" class="col-x" data-toggle title="Minimize Examples" aria-label="Minimize Examples">–</button>
+		</div>
+		<button type="button" class="col-tab" data-toggle title="Show Examples">Examples</button>
+	</div>
+	{
+		rows.map(({ html, items }) => (
+			<div class="row">
+				<div class="text" set:html={html} />
+				{items.length > 0 && (
+					<aside class="card not-content" aria-label="Examples">
+						<ul>
+							{items.map((x) => (
+								<li style={x.color && `--c:${x.color}`}>
+									<a href={x.href} title={x.text}>
+										{x.label}
+									</a>{' '}
+									{x.note}
+								</li>
+							))}
+						</ul>
+					</aside>
+				)}
+			</div>
+		))
+	}
+</div>
+
+<script>
+	for (const guide of document.querySelectorAll<HTMLElement>('[data-guide]'))
+		for (const b of guide.querySelectorAll('[data-toggle]'))
+			b.addEventListener('click', () => {
+				const closed = guide.classList.toggle('closed');
+				guide.querySelector<HTMLElement>(closed ? '.col-tab' : '.col-x')!.focus();
+			});
+</script>
+
+<style>
+	.guide {
+		--examples: minmax(0, 1fr);
+		position: relative;
+	}
+	.guide.closed {
+		--examples: 1.3rem;
+	}
+	.head,
+	.row {
+		display: grid;
+		grid-template-columns: minmax(0, 1.7fr) var(--examples);
+		column-gap: 1.5rem;
+		align-items: start;
+	}
+	.row + .row {
+		margin-top: 1.5rem;
+	}
+	.text {
+		min-width: 0;
+	}
+	/* The column's header stays in view while the Guide scrolls, and takes no room from the text. */
+	.head {
+		position: sticky;
+		top: var(--sl-nav-height);
+		z-index: 1;
+		height: 0;
+		pointer-events: none;
+	}
+	.head > * {
+		grid-column: 2;
+		pointer-events: auto;
+	}
+	.crumb {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		height: 1.6rem;
+		padding: 0 0.25rem;
+		background: var(--sl-color-bg);
+		border-bottom: 1px solid var(--sl-color-gray-6);
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+	}
+	.ct {
+		flex: 1;
+	}
+	.cnt {
+		min-width: 1.3rem;
+		padding: 0 0.3rem;
+		border-radius: 0.6rem;
+		background: var(--sl-color-gray-6);
+		font-size: var(--sl-text-xs);
+		text-align: center;
+		line-height: 1.3rem;
+	}
+	.col-x {
+		width: 1.2rem;
+		height: 1.2rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--sl-color-gray-3);
+		font-size: 1rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.col-tab {
+		writing-mode: vertical-rl;
+		width: 1.3rem;
+		height: 8rem;
+		padding: 0.5rem 0;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.35rem;
+		background: var(--sl-color-bg);
+		color: var(--sl-color-gray-2);
+		font: inherit;
+		font-size: var(--sl-text-xs);
+		text-align: start;
+		cursor: pointer;
+	}
+	.col-x:hover,
+	.col-tab:hover {
+		color: var(--sl-color-accent);
+	}
+	.guide.closed :is(.card, .crumb),
+	.guide:not(.closed) .col-tab {
+		display: none;
+	}
+	.card {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		padding: 0.3rem 0.5rem;
+		font-size: var(--sl-text-sm);
+		line-height: 1.35;
+	}
+	/* Room for the column's header above the first card. */
+	.head + .row .card {
+		margin-top: 2rem;
+	}
+	.card:hover {
+		border-color: #0c8599;
+		box-shadow: 0 0 0 2px color-mix(in srgb, #0c8599 30%, transparent);
+	}
+	.card ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.card li {
+		position: relative;
+		padding-inline-start: 0.6rem;
+	}
+	.card li + li {
+		margin-top: 0.2rem;
+	}
+	.card li::before {
+		content: '•';
+		position: absolute;
+		inset-inline-start: 0;
+		color: var(--sl-color-gray-3);
+	}
+	.card a {
+		font-weight: 600;
+		text-decoration: none;
+		color: var(--c, #0c8599);
+	}
+	.card a:hover {
+		text-decoration: underline;
+	}
+	:global([data-theme='dark']) .card a {
+		color: color-mix(in srgb, var(--c, #0c8599) 70%, white);
+	}
+	/* One column: each section is followed by its examples. */
+	@media (max-width: 50rem) {
+		.head {
+			display: none;
+		}
+		.row {
+			grid-template-columns: minmax(0, 1fr);
+			row-gap: 0.75rem;
+		}
+		.head + .row .card {
+			margin-top: 0;
+		}
+	}
+</style>

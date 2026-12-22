@@ -7,13 +7,14 @@ import { join } from 'node:path';
 import { bibleIndex, quranIndex } from './bible-index';
 import { bookData, bookSlug } from './bible';
 import { bookSurface } from './book-surface';
-import { bookPath } from './scripture';
+import { bookPath, signOf } from './scripture';
 
 /** Relation type → number of references. */
 export type Totals = Record<string, number>;
 export type Part = 'hebrew' | 'new' | 'quran';
 /** `words`: matches between a word (or short phrase) and its original; counted apart, not part of `totals`. */
-export type BookTotals = { title: string; href: string; totals: Totals; words: number };
+/** `sources`: cross-references each source gives (a key of reference-sources.json); one that several give counts for each of them. */
+export type BookTotals = { title: string; href: string; totals: Totals; sources: Totals; words: number };
 
 export const sum = (t: Totals) => Object.values(t).reduce((a, b) => a + b, 0);
 export function addUp(list: Totals[]): Totals {
@@ -22,8 +23,9 @@ export function addUp(list: Totals[]): Totals {
 	return out;
 }
 
-function countBook(book: string, chapters: number[], sections: { c: number; v: number; title: string }[], first?: number): Totals {
+function countBook(book: string, chapters: number[], sections: { c: number; v: number; title: string }[], first?: number): { totals: Totals; sources: Totals } {
 	const out: Totals = {};
+	const sources: Totals = {};
 	const seen = new Set<string>();
 	for (const l of bookSurface(book, chapters, sections, first).links) {
 		const key = `${l.type}|${l.to}`;
@@ -32,10 +34,22 @@ function countBook(book: string, chapters: number[], sections: { c: number; v: n
 		out[l.type] = (out[l.type] ?? 0) + 1;
 	}
 	const { verses } = bookData(book);
-	const xref: Record<string, unknown[][]> = JSON.parse(readFileSync(join(process.cwd(), 'public/xref', `${bookSlug(book)}.json`), 'utf8'));
-	// A relationship that covers several verses is listed at each of them, under one id (r[8]).
-	out['cross-reference'] = new Set(Object.entries(xref).flatMap(([verse, refs]) => (verses[verse] ? refs.map((r, i) => r[8] ?? `${verse}#${i}`) : []))).size;
-	return out;
+	const xref: Record<string, [string, number, number, number, number, string, string?, (string | 0)?, (string | 0)?, number?][]> = JSON.parse(readFileSync(join(process.cwd(), 'public/xref', `${bookSlug(book)}.json`), 'utf8'));
+	const ids = new Set<string>();
+	for (const [verse, refs] of Object.entries(xref)) {
+		if (!verses[verse]) continue;
+		refs.forEach(([target, , , , , from, , type, id, flags = 0], i) => {
+			// Seen from the end it points to (4), it counts only when it comes from another part of the site.
+			if (flags & 4 && signOf(target) === signOf(book)) return;
+			// A relationship that covers several verses is listed at each of them, under one id.
+			const key = id || `${verse}#${i}`;
+			if (ids.has(key)) return;
+			ids.add(key);
+			out[type || 'cross-reference'] = (out[type || 'cross-reference'] ?? 0) + 1;
+			for (const s of from) sources[s] = (sources[s] ?? 0) + 1;
+		});
+	}
+	return { totals: out, sources };
 }
 
 function countWords(book: string): number {
@@ -53,13 +67,13 @@ export function partTotals(part: Part): BookTotals[] {
 	let list = cache.get(part);
 	if (!list) {
 		if (part === 'quran')
-			list = quranIndex().map((s) => ({ title: `${s.n}. ${s.book}`, href: bookPath(s.book, s.n), totals: countBook(s.book, s.chapters, s.sections, s.n), words: countWords(s.book) }));
+			list = quranIndex().map((s) => ({ title: `${s.n}. ${s.book}`, href: bookPath(s.book, s.n), ...countBook(s.book, s.chapters, s.sections, s.n), words: countWords(s.book) }));
 		else {
 			const all = bibleIndex();
 			const split = all.findIndex((b) => b.book === 'Matthew');
 			list = all
 				.slice(...(part === 'hebrew' ? [0, split] : [split]))
-				.map((b) => ({ title: b.book, href: bookPath(b.book, 1), totals: countBook(b.book, b.chapters, b.sections), words: countWords(b.book) }));
+				.map((b) => ({ title: b.book, href: bookPath(b.book, 1), ...countBook(b.book, b.chapters, b.sections), words: countWords(b.book) }));
 		}
 		cache.set(part, list);
 	}

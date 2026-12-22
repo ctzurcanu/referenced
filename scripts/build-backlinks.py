@@ -1,67 +1,188 @@
 """
-The parallels between The Quran and The Bible, seen from both sides. A parallel may cover several Bible verses: every one
-of them links back, and all these entries carry the id of the one relationship ("19:3>Luke 1:5-13"), by which it is counted.
+Makes the files behind the Cross-References column from the collections in src/data/references/, seen from both ends.
+A link that several sources share is one relationship, with all of its sources; it has one id, by which it is counted once.
 
-Usage: python3 scripts/build-backlinks.py (scripts/build-quran.py runs it at its end; run it after scripts/build-xref.py too)
-  public/xref/<surah>.json       its links to The Bible get their id
-  public/xref/<Bible book>.json  gets the links back, after its own references; those of an earlier run are replaced
-Entry: [book, chapter, verse, end chapter, end verse, votes or note, text, folder, id, 1 if the passage began at an earlier verse]
+Usage: python3 scripts/build-backlinks.py (scripts/build-quran.py runs it at its end; run it after build-xref.py and build-references.py too)
+  public/xref/<book>.json       every verse -> its references
+     [book, chapter, verse, end chapter, end verse, sources, text, type, id, flags, note], without the empty ones at the end
+     sources: keys of src/data/reference-sources.json; type: 0 = cross-reference, or an id of src/data/relations.json
+     flags: 1 = the passage at this end began at an earlier verse, 2 = shown short, without its text, 4 = seen from the end it points to
+     A general cross-reference has no id here: the page builds it, the same at both ends
+  public/xref-back/<Bible book>.json   the general cross-references seen from the verses they point to:
+     [book, chapter, verse, sources, + chapter, verse, end chapter, end verse of the passage when it is a range], most voted first.
+     A verse that already lists the other one itself gets no second link
 """
 import json, os, re
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load = lambda p: json.load(open(os.path.join(root, p), encoding='utf-8'))
 def dump(obj, p):
     json.dump(obj, open(os.path.join(root, p), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 slug = lambda b: b.lower().replace(' ', '-')
-def short(t, n):
-    t = re.sub(r'\s+', ' ', t).strip(' .;')
+
+bible, quran = load('public/bible-index.json'), load('public/quran-index.json')
+sizes = {b['book']: b['chapters'] for b in bible}
+surah = {b['book']: b['n'] for b in quran}
+order = {b['book']: i for i, b in enumerate(bible + quran)}
+part = {b: 'quran' if b in surah else 'new' if order[b] >= 39 else 'hebrew' for b in order}
+verses = {b: load(f'src/data/aligned/{slug(b)}.json')['verses'] for b in order}
+
+def count(b, c):
+    return quran[c - 1]['chapters'][0] if b in surah else sizes[b][c - 1]
+def covered(p):
+    b, c, v, zc, zv = p
+    while (c, v) <= (zc, zv):
+        yield b, c, v
+        v += 1
+        if v > count(b, c): c, v = c + 1, 1
+def parse(t):
+    b, c, v, x, y = re.fullmatch(r'(.+) (\d+):(\d+)(?:-(?:(\d+):)?(\d+))?', t).groups()
+    return b, int(c), int(v), int(x or c), int(y or v)
+def show(p):
+    b, c, v, zc, zv = p
+    return f'{b} {c}:{v}' + ('' if (zc, zv) == (c, v) else f'-{zv}' if zc == c else f'-{zc}:{zv}')
+def passage(p, n):
+    parts = []
+    for b, c, v in covered(p):
+        t = verses[b].get(f'{c}:{v}')
+        if t: parts.append(''.join(w + (' ' if s else '') for w, s, *_ in t['en']).strip())
+        if len(' '.join(parts)) >= n: break
+    t = re.sub(r'\s+', ' ', ' '.join(parts))
     return t if len(t) <= n else t[: n - 1].rsplit(' ', 1)[0] + '…'
 
-back = defaultdict(lambda: defaultdict(list))  # Bible book -> verse -> (sort key, entry)
-ids, entries = set(), 0
-for surah in load('public/quran-index.json'):
-    name, s = surah['book'], surah['n']
-    path = f'public/xref/{slug(name)}.json'
-    old = load(path)
-    en = load(f'src/data/aligned/{slug(name)}.json')['verses']
-    new = {}
-    for k, refs in old.items():
-        new[k] = []
-        for r in refs:
-            if len(r) > 7 and r[7] == 'quran':
-                new[k].append(r)
-                continue
-            book, c, a, zc, z, why = r[:6]
-            assert zc == c, (k, r)
-            passage = f'{book} {c}:{a}' + (f'-{z}' if z > a else '')
-            id = f'{k}>{passage}'
-            assert id not in ids, id
-            ids.add(id)
-            new[k].append([*r[:7], 'bible', id])
-            v = int(k.split(':')[1])
-            shown = passage.replace('-', '–')
-            cited = why.startswith('Cited')
-            note = f'{shown} is cited at this verse in Maulana Muhammad Ali’s commentary, 1917' if cited else f'Parallel to {shown}, chosen for this site'
-            text = short(''.join(w + (' ' if sp else '') for w, sp, *_ in en[k]['en']), 200)
-            for x in range(a, z + 1):
-                # Passages that begin at this verse come first, then those that began earlier.
-                back[book][f'{c}:{x}'].append(((x > a, not cited, s, v, a), [name, s, v, s, v, note, text, 'quran', id] + [1] * (x > a)))
-    if new != old: dump(new, path)
+# A few verses have a number but no text in this Bible (Mark 15:28): nothing can link to them.
+shown = lambda p: p[0] in surah or f'{p[1]}:{p[2]}' in verses[p[0]]
 
-for b in load('public/bible-index.json'):
-    book = b['book']
-    path = f'public/xref/{slug(book)}.json'
-    verses = load(f'src/data/aligned/{slug(book)}.json')['verses']
-    old = load(path)
-    new = {k: [r for r in refs if len(r) < 8] for k, refs in old.items()}
-    new = {k: refs for k, refs in new.items() if refs}
-    for k, links in back.pop(book, {}).items():
-        assert k in verses, (book, k)
-        links.sort(key=lambda x: x[0])
-        new.setdefault(k, []).extend(r for _, r in links)
-        entries += len(links)
-    if new != old: dump(new, path)
-assert not back, list(back)
-print(len(ids), 'relationships between The Quran and The Bible,', entries, 'links back from Bible verses')
+# ---- One list of relationships ----
+class Link:
+    def __init__(self, a, b, kind, source, note='', votes=0):
+        self.a, self.b, self.kind, self.sources, self.notes, self.votes = a, b, kind, source, [note] if note else [], votes
+    def join(self, source, note=''):
+        self.sources += ''.join(s for s in source if s not in self.sources)
+        # A general reference adds no note to a typed one, and "A is a variant of B" is not said again the other way round.
+        if note and note not in self.notes and not (self.notes and ('variant' in note or 'called' in note)): self.notes.append(note)
+inside = lambda p, q: p[0] == q[0] and q[1:3] <= p[1:3] and p[3:] <= q[3:]
+nested = lambda p, q: inside(p, q) or inside(q, p)
+wider = lambda p, q: p if inside(q, p) else q
+length = lambda p: sum(1 for _ in covered(p))
+def close(p, q):
+    return nested(p, q) and 2 * min(length(p), length(q)) >= max(length(p), length(q))
+
+links, merged = [], set()
+exact, near = {}, defaultdict(list)  # (a, b) -> link; verse of a, verse of b -> typed links that cover them
+def register(l):
+    exact[l.a, l.b] = l
+    if l.kind in ('quotes', 'alludes', 'parallel'):
+        for x in covered(l.a):
+            if l not in near[x, l.b[0]]: near[x, l.b[0]].append(l)
+        for x in covered(l.b):
+            if l not in near[x, l.a[0]]: near[x, l.a[0]].append(l)
+def add(a, b, kind, source, note='', votes=0):
+    l = exact.get((a, b))
+    # Two general references in opposite directions, both given by OpenBible.info, stay two.
+    if not l and (r := exact.get((b, a))) and not (source[0] == 'o' and r.kind == 'cross-reference'): l = r
+    if not l and kind not in ('wording', 'same-name', 'cited', 'quran-bible'):
+        for x in [x for x in near.get((a[:3], b[0]), ()) if x not in merged]:
+            if not l or l in merged: l = same(x, a, b, kind) and x
+            elif same(x, l.a, l.b, l.kind): absorb(l, x)  # now that l is wider
+    if l:
+        l.join(source, '' if kind == 'cross-reference' and l.kind != kind else note)
+        l.votes = max(l.votes, votes)
+        return
+    l = Link(a, b, kind, source, note, votes)
+    links.append(l)
+    register(l)
+def same(x, a, b, kind):
+    """Is a > b (or b > a) the relationship x? If so, x takes the wider passages, unless a > b is a general reference."""
+    for p, q in ((a, b), (b, a)):
+        if kind == 'parallel':  # two outlines of the same parallel, but not a verse in a long one
+            yes = x.kind == 'parallel' and close(p, x.a) and close(q, x.b)
+        elif x.kind == 'parallel':  # from a verse of one passage to the whole of the other
+            yes = kind == 'cross-reference' and (inside(p, x.a) and close(q, x.b) or close(p, x.a) and inside(q, x.b))
+        else:  # verses of one quotation
+            yes = nested(p, x.a) and nested(q, x.b)
+        if not yes: continue
+        wide = (x.a, x.b) if kind == 'cross-reference' else (wider(p, x.a), wider(q, x.b))
+        if wide != (x.a, x.b):
+            del exact[x.a, x.b]
+            x.a, x.b = wide
+            y = exact.get(wide) or exact.get(wide[::-1])
+            register(x)
+            if y and y is not x: absorb(x, y)
+        return True
+    return False
+def absorb(l, y):
+    l.join(y.sources, *y.notes[:1])
+    l.votes = max(l.votes, y.votes)
+    merged.add(y)
+    for k in ((y.a, y.b), (y.b, y.a)):
+        if exact.get(k) is y: del exact[k]
+
+given = []
+for s in load('src/data/reference-sources.json'):
+    if os.path.exists(os.path.join(root, f'src/data/references/{s["id"]}.json')) and s['id'] != 'openbible':
+        given += [(kind, s['key'], parse(a), parse(b), note) for a, b, kind, note in load(f'src/data/references/{s["id"]}.json')['links']]
+for name, refs in load('src/data/references/quran.json').items():
+    for k, l in refs.items():
+        c, v = map(int, k.split(':'))
+        given += [(kind, sources, (name, c, v, c, v), tuple(r), note and 'shares the words ' + note) for *r, sources, kind, note, _ in l]
+print('to or from a verse without text, left out:', sum(not (shown(g[2]) and shown(g[3])) for g in given))
+given = [g for g in given if shown(g[2]) and shown(g[3])]
+# The best founded type first: it stays the type of a link that others give without one.
+RANK = ['quotes', 'alludes', 'parallel', 'same-name', 'cited', 'quran-bible', 'wording', 'cross-reference']
+typed = sorted((g for g in given if g[0] != 'cross-reference'), key=lambda g: (RANK.index(g[0]), g[1] != 'w'))
+for kind, sources, a, b, note in typed: add(a, b, kind, sources, note)
+for name, refs in load('src/data/references/openbible.json').items():
+    for k, l in refs.items():
+        c, v = map(int, k.split(':'))
+        for *r, votes, in_treasury in ([*x, 0][:7] for x in l):
+            add((name, c, v, c, v), tuple(r), 'cross-reference', 'o' + 't' * bool(in_treasury), '', votes)
+for kind, sources, a, b, note in given:
+    if kind == 'cross-reference': add(a, b, kind, sources, note)
+links = [l for l in links if l not in merged]
+ids = [f'{show(l.a)}>{show(l.b)}' for l in links]
+assert len(set(ids)) == len(ids)
+
+# ---- Every verse with its references ----
+FULL = 3  # references shown with their text, per verse
+SHORT = {'parallel', 'same-name'}  # these lines name passages only
+rows, back, listed = defaultdict(list), defaultdict(list), defaultdict(set)
+for i, (l, id) in enumerate(zip(links, ids)):
+    general = l.kind == 'cross-reference'
+    ends = [(l.a, l.b, 0)] if general else [(l.a, l.b, 0), (l.b, l.a, 4)]
+    for here, there, flag in ends:
+        for at in covered(here):
+            began = at != here[:3]
+            order_key = (began, there[0] in surah and at[0] not in surah, RANK.index(l.kind) if there[0] in surah or flag or l.kind in SHORT else 0, 'm' not in l.sources, -l.votes, order[there[0]], there[1:3], i)
+            rows[at].append((order_key, l, id, there, flag | began))
+            listed[at].update(covered(there))
+for i, l in enumerate(links):
+    if l.kind != 'cross-reference': continue
+    a = l.a
+    for at in covered(l.b):
+        if at != a[:3] and a[:3] not in listed[at]:
+            back[at].append(((-l.votes, i), [*a[:3], l.sources] + (list(l.b[1:]) if l.b[1:3] != l.b[3:] else [])))
+
+files, backs, stats = defaultdict(dict), defaultdict(dict), Counter()
+for at in sorted(rows, key=lambda x: (order[x[0]], x[1:])):
+    out, full = [], 0
+    for _, l, id, there, flags in sorted(rows[at], key=lambda x: x[0]):
+        own = at[0] in surah and l.kind != 'wording' or part[there[0]] == 'quran' and part[at[0]] != 'quran'  # The Quran's parallels are few: all with their text
+        if flags & 1 or l.kind in SHORT or not own and (flags & 4 or full == FULL + 2 * (at[0] in surah)): flags |= 2
+        elif not own: full += 1
+        general = l.kind == 'cross-reference'
+        row = [*there, l.sources, '' if l.kind == 'parallel' and flags & 1 else passage(there, 100 if flags & 2 else 200), 0 if general else l.kind, 0 if general else id, flags, '; '.join(l.notes)]
+        while not row[-1]: row.pop()
+        out.append(row)
+    files[at[0]][f'{at[1]}:{at[2]}'] = out
+for at in sorted(back, key=lambda x: (order[x[0]], x[1:])):
+    backs[at[0]][f'{at[1]}:{at[2]}'] = [r for _, r in sorted(back[at], key=lambda x: x[0])]
+os.makedirs(os.path.join(root, 'public/xref-back'), exist_ok=True)
+for b in order:
+    assert all(k in verses[b] or b not in surah for k in files[b]), b
+    dump(files[b], f'public/xref/{slug(b)}.json')
+    if b in sizes: dump(backs[b], f'public/xref-back/{slug(b)}.json')
+print(len(links), 'relationships:', dict(Counter(l.kind for l in links)))
+print('given by more than one source:', sum(len(l.sources) > 1 for l in links), dict(Counter(l.sources for l in links).most_common(24)))
+print('links back from', sum(map(len, back.values())), 'verses that do not list the other one themselves')

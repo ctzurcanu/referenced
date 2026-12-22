@@ -15,11 +15,10 @@ const all = addUp(books.map((b) => b.totals));
 const count = (n: RelationTree, t: typeof all): number => (n.children.length ? n.children.reduce((x, c) => x + count(c, t), 0) : (t[n.id] ?? 0));
 /** Children before their parent, at any depth. */
 const rows = (n: RelationTree, depth = 0): { node: RelationTree; depth: number }[] => [...n.children.flatMap((c) => rows(c, depth + 1)), { node: n, depth }];
-// By book: only the types in use; a parent's sum has its own column when more than one of its types is in use.
+// By book: only the types in use; a parent's sum has its own column when more than one of its children is in use.
 const columns = roots.flatMap((r) => {
-	const used = rows(r).filter(({ node }) => count(node, all) > 0);
-	const types = used.filter(({ node }) => !node.children.length);
-	return types.length > 1 ? used : types;
+	const inUse = (n: RelationTree) => count(n, all) > 0;
+	return rows(r).filter(({ node }) => (node.children.length ? node.children.filter(inUse).length > 1 : inUse(node)));
 });
 ---
 
@@ -74,7 +73,7 @@ const columns = roots.flatMap((r) => {
 		}
 	</tbody>
 </table>
-<p class="note">Each cross-reference counts once, a place once per {unit.toLowerCase()}, and an event once in every timeline that shows it, like the numbers beside the text.</p>
+<p class="note">Each cross-reference counts once, at the verse it starts from; one that comes from another part of the site (a quotation in the New Testament, a parallel in The Quran) counts at the verse it points to. A place counts once per {unit.toLowerCase()}, an event once in every timeline that shows it.</p>
 
 <h2>Word translations: {books.reduce((n, b) => n + b.words, 0)}</h2>
 <p class="note">

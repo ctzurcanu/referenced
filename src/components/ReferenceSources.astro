@@ -1,0 +1,31 @@
+---
+/** Where the cross-references of these books come from: every source in use, with its licence and how many it gives (src/data/reference-sources.json). */
+import { addUp, type BookTotals } from '../lib/reference-totals';
+import sources from '../data/reference-sources.json';
+
+interface Props {
+	books: BookTotals[];
+}
+const given = addUp(Astro.props.books.map((b) => b.sources));
+const used = sources.filter((s) => given[s.key]).sort((a, b) => given[b.key] - given[a.key]);
+---
+
+<h2>Sources of the cross-references</h2>
+<p>Point at a reference to see its type and who gives it. One that several sources give is one reference, and is counted under each of them here.</p>
+<ul>
+	{
+		used.map((s) => (
+			<li>
+				<strong>{s.url ? <a href={s.url}>{s.name}</a> : s.name[0].toUpperCase() + s.name.slice(1)}:</strong> {given[s.key]}
+				{s.license && (
+					<>
+						({s.licenseUrl ? <a href={s.licenseUrl}>{s.license}</a> : s.license})
+					</>
+				)}. {s.gives}
+			</li>
+		))
+	}
+</ul>
+<p>
+	The type of a reference is what a source says of it, or what can be measured in the text; where none does, it is general. The arrow under a verse number (←) opens the general references that point to the verse.
+</p>

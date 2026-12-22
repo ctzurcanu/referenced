@@ -5,14 +5,17 @@
  * uses none of it: its page gets neither the wrapper nor the stylesheet.
  */
 import markdownCss from '@astrojs/starlight/style/markdown.css?url';
+import GuideExamples from './GuideExamples.astro';
 
 const html = await Astro.slots.render('default');
 const surface = html.trimStart().startsWith('<section class="study-surface');
+// The referenced Guide has a column of examples beside its text.
+const guide = Astro.locals.starlightRoute.entry.id === 'docs/referenced-guide';
 ---
 
 {surface ? <Fragment set:html={html} /> : (
 	<div>
 		<link rel="stylesheet" href={markdownCss} />
-		<div class="sl-markdown-content" set:html={html} />
+		<div class="sl-markdown-content">{guide ? <GuideExamples html={html} /> : <Fragment set:html={html} />}</div>
 	</div>
 )}

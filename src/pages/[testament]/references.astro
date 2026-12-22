@@ -4,6 +4,7 @@
  * totals of their references, then the sources of every text, map and date.
  */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import ReferenceSources from '../../components/ReferenceSources.astro';
 import ReferenceTotals from '../../components/ReferenceTotals.astro';
 import { partTotal, partTotals } from '../../lib/reference-totals';
 import { FOLDER, PART_NAME } from '../../lib/scripture';
@@ -16,7 +17,8 @@ const { part } = Astro.props;
 
 <StarlightPage frontmatter={{ title: `References: ${partTotal(part)}`, description: 'Where the Bible text, original languages, alignments, places and dates come from.', tableOfContents: false, prev: false, next: false, head: [{ tag: 'title', content: `${PART_NAME[part]} - References | referenced` }] }}>
 	<ReferenceTotals books={partTotals(part)} unit="Book" />
-	<h2>Sources</h2>
+	<ReferenceSources books={partTotals(part)} />
+	<h2>Sources of the texts, maps and dates</h2>
 	<ul>
 		<li><strong>English:</strong> Berean Standard Bible (BSB), public domain. Section headings from the same.</li>
 		<li>
@@ -34,10 +36,7 @@ const { part } = Astro.props;
 			<strong>Events and dates:</strong> adapted from <a href="https://github.com/robertrouse/theographic-bible-metadata">Theographic Bible Metadata</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Dates are one scholarly estimate (Ussher's chronology for the earliest periods); Genesis 1–11 count days and years from creation.
 		</li>
 		<li>
-			<strong>Cross-references:</strong> <a href="https://www.openbible.info/labs/cross-references/">OpenBible.info Cross References</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The three most voted references of each verse (at least 5 votes) are shown.
-		</li>
-		<li>
-			<strong>References to The Quran:</strong> the links of <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}quran/references`}>The Quran's own references</a> in the other direction, shown at every verse of each passage and counted once. Some are passages cited in the notes of Maulana Muhammad Ali's 1917 translation; the others were chosen for this site with an AI assistant (Claude). English: Talal Itani, <a href="https://clearquran.com">ClearQuran.com</a>, <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.
+			<strong>English of The Quran:</strong> Talal Itani, <a href="https://clearquran.com">ClearQuran.com</a>, <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.
 		</li>
 		<li>
 			<strong>Lexicon and grammar:</strong> <a href="https://github.com/STEPBible/STEPBible-Data">STEPBible Data</a> by Tyndale House, Cambridge (<a href="https://www.stepbible.org">STEPBible.org</a>): brief lexicons of extended Strong's numbers (TBESH, TBESG), morphology code expansions (TEHMC, TEGMC) and the tagged Hebrew Old Testament (TAHOT), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Greek grammar codes from SBLGNT as packaged by Clear-Bible.

@@ -139,6 +139,8 @@ export const collections = {
 		schema: z.object({
 			label: localized,
 			parent: z.string().optional(),
+			/** What the link is called when seen from the end it points to: "quoted in". */
+			inverse: localized.optional(),
 			color: z.string().optional(),
 			directional: z.boolean().default(true),
 		}),

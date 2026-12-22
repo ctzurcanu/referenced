@@ -278,7 +278,7 @@ const clientData = {
 	relations: Object.fromEntries(
 		relations
 			.filter((r) => r.data.color)
-			.map((r) => [r.id, { label: t(r.data.label), color: r.data.color, directional: r.data.directional }]),
+			.map((r) => [r.id, { label: t(r.data.label), inverse: t(r.data.inverse) || undefined, color: r.data.color, directional: r.data.directional }]),
 	),
 	links: data.links.map((l) => ({ ...l, note: t(l.note) })),
 	maps: Object.fromEntries(
@@ -480,6 +480,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	import { relativeTicks, ticks as calendarTicks } from '../lib/time';
 	import { setText } from '../lib/set-text';
 	import { verseLinks } from '../lib/verse-sources';
+	import referenceSources from '../data/reference-sources.json';
 
 	// The header's Search box spans exactly the first visible column (left edge and width).
 	{
@@ -501,8 +502,9 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		}
 	}
 
-	type Relation = { label: string; color: string; directional: boolean };
-	type Link = { from: string; to: string; type: string; note: string };
+	type Relation = { label: string; inverse?: string; color: string; directional: boolean };
+	/** types: for a line that stands for links of several types (a card of cross-references) */
+	type Link = { from: string; to: string; type: string; types?: Set<string>; note: string };
 	type MapItem = { id: string; label: string; path: [number, number][]; chapters?: number[]; mythic?: boolean };
 	type ClientData = {
 		relations: Record<string, Relation>;
@@ -540,9 +542,22 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		}
 		return p as Promise<T | null>;
 	}
-	/** [target book, chapter, verse, end chapter, end verse, votes or a note, text, folder of the target (default: bible),
-	 *  id of the relationship when several verses carry it, 1 if its passage began at an earlier verse] */
-	type XrefFile = Record<string, [string, number, number, number, number, number | string, string, string?, string?, number?][]>;
+	/** Per verse: [target book, chapter, verse, end chapter, end verse, sources (keys of reference-sources.json), text, type (0: general),
+	 *  id of the relationship (0: made here), flags (see the constants below), note]; made by scripts/build-backlinks.py */
+	type XrefFile = Record<string, [string, number, number, number, number, string, string?, (string | 0)?, (string | 0)?, number?, string?][]>;
+	/** The passage at this end began at an earlier verse / shown short, on the line of its type / seen from the end it points to */
+	const BEGAN = 1;
+	const COMPACT = 2;
+	const REVERSE = 4;
+	const GENERAL = 'cross-reference';
+	/** Per verse, the verses of The Bible that refer to it: [book, chapter, verse, sources, then the passage they point to when it is a range (chapter, verse, end chapter, end verse)] */
+	type XrefBackFile = Record<string, ([string, number, number, string] | [string, number, number, string, number, number, number, number])[]>;
+	const SOURCES = new Map(referenceSources.map((s) => [s.key, s.name]));
+	const sourceNames = (keys: string) => [...keys].map((k) => SOURCES.get(k)).join('; ');
+	/** A card with no references of its own names this many verses that refer to it; the others open with a button. */
+	const BACK_SHOWN = 2;
+	/** Average height of a verse, with the headings, under which cards get fewer lines (px). */
+	const SHORT_VERSE = 52;
 	/** t: per verse, an index into k per source word (Arabic: a list, one per part of the word); k: [strong, morph, root]; lex: strong → [lemma, transliteration, gloss, meaning] */
 	type LexFile = { lang: 'hbo' | 'grc' | 'ar'; t: Record<string, (number | number[])[]>; k: [string, string, string][]; lex: Record<string, [string, string, string, string]>; morph: Record<string, string> };
 	const loadLex = (book: string) => fetchJson<LexFile>(`lex:${book}`, `lex/${bookSlugOf(book)}.json`);
@@ -696,7 +711,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			// A marked word keeps its own click (it goes to what it links to), and selecting text opens nothing.
 			if ((e.target as HTMLElement).closest('.mark, a') || !getSelection()?.isCollapsed) return;
 			// In the cross-references, the verse number itself opens the menu of its verse ("xr:Book:C:V").
-			const card = (e.target as HTMLElement).closest('.xref-node > sup')?.closest<HTMLElement>('.xref-node');
+			const card = (e.target as HTMLElement).closest('.xref-node sup')?.closest<HTMLElement>('.xref-node');
 			const sup = card ? null : verseAt(e);
 			const key = card ? card.dataset.node!.slice(3) : (sup?.dataset.vx ?? sup?.dataset.vxs);
 			if (!key) return;
@@ -929,58 +944,157 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		}
 
 		// Cross-references (public/xref/): loaded per book, one card per English verse, linked to it by a line.
-		/** Card → its relationships. One that covers several verses is on the card of each, under the same id. */
-		const relationships = new Map<string, string[]>();
+		/** Card → its relationships, [id, type]. One that covers several verses is on the card of each, under the same id. */
+		const relationships = new Map<string, [string, string][]>();
+		const xrefCards: { art: HTMLElement; types: Set<string> }[] = [];
+		/** Types unticked in the sidebar leave the cards; a card left with nothing goes too. */
+		const filterCards = () => {
+			for (const { art, types } of xrefCards) {
+				for (const el of art.querySelectorAll<HTMLElement>('[data-type]')) el.hidden = hidden.has(el.dataset.type!);
+				art.hidden = [...types].every((type) => hidden.has(type));
+			}
+		};
 		for (const content of root.querySelectorAll<HTMLElement>('[data-xref]')) {
 			const books: string[] = JSON.parse(content.dataset.xref!);
 			const col = colOfEl(content);
 			const body = content.closest<HTMLElement>('.col-body')!;
-			Promise.all(books.map((b) => fetchJson<XrefFile>(`lex:xref/${bookSlugOf(b)}`, `xref/${bookSlugOf(b)}.json`))).then((files) => {
+			Promise.all(
+				books.map((b) =>
+					Promise.all([
+						fetchJson<XrefFile>(`lex:xref/${bookSlugOf(b)}`, `xref/${bookSlugOf(b)}.json`),
+						onQuran ? null : fetchJson<XrefBackFile>(`lex:xref-back/${bookSlugOf(b)}`, `xref-back/${bookSlugOf(b)}.json`),
+					]),
+				),
+			).then((files) => {
 				const byBook = new Map(books.map((b, i) => [b, files[i]]));
 				const frag = document.createDocumentFragment();
 				const seen = new Set<string>();
-				for (const sup of root.querySelectorAll<HTMLElement>('.column-text [data-vx]')) {
+				const sups = root.querySelectorAll<HTMLElement>('.column-text [data-vx]');
+				// Where verses are short (Psalms, Proverbs), three lines a card would add up to pages of distance.
+				const usual = root.querySelector<HTMLElement>('.column-text .col-content, .column-text .col-body')!.scrollHeight / sups.length < SHORT_VERSE ? 2 : 3;
+				for (const sup of sups) {
 					const k = sup.dataset.vx!;
 					if (seen.has(k)) continue;
 					seen.add(k);
 					const [book, c, v] = splitKey(k);
-					const refs = byBook.get(book)?.[`${c}:${v}`];
-					if (!refs?.length) continue;
+					const [own, back] = byBook.get(book) ?? [];
+					const refs = own?.[`${c}:${v}`] ?? [];
+					const backRefs = back?.[`${c}:${v}`] ?? [];
+					if (!refs.length && !backRefs.length) continue;
 					const art = document.createElement('article');
 					art.className = 'node text-node xref-node';
 					art.dataset.node = `xr:${k}`;
 					art.dataset.crumb = `${signOf(book)} ${book} › ${c} › ${v}`;
 					// The verse number stands beside the list of its references, not in it.
-					const num = document.createElement('sup');
-					num.textContent = `${c}:${v}`;
+					const num = document.createElement('div');
+					const sup2 = document.createElement('sup');
+					sup2.textContent = `${c}:${v}`;
+					num.append(sup2);
 					const list = document.createElement('ul');
-					// Links of a passage that began at an earlier verse share one line, without the text shown there.
-					let more: HTMLElement | undefined;
-					relationships.set(`xr:${k}`, refs.map((r, i) => r[8] ?? `${k}#${i}`));
-					for (const [tb, tc, tv, zc, zv, why, text, folder = 'bible', , continues] of refs) {
+					const all: [string, string][] = [
+						...refs.map(([tb, tc, tv, zc, zv, , , type, id]): [string, string] => [id || `${k}>${tb}:${tc}:${tv}-${zc}:${zv}`, type || GENERAL]),
+						...backRefs.map(([sb, sc, sv, , tc = c, tv = v, zc = tc, zv = tv]): [string, string] => [`${sb}:${sc}:${sv}>${book}:${tc}:${tv}-${zc}:${zv}`, GENERAL]),
+					];
+					relationships.set(`xr:${k}`, all);
+					const types = new Set(all.map(([, type]) => type));
+					const lineOf = (type: string, className = '') => {
+						const li = document.createElement('li');
+						li.className = className;
+						li.dataset.type = type;
+						li.style.setProperty('--c', data.relations[type].color);
+						return li;
+					};
+					// Three kinds of lines: one reference with its text; short ones of the same type, which the line names; and those kept behind the button.
+					const full: HTMLElement[] = [];
+					type Short = { type: string; says: string; links: HTMLElement[] };
+					const short = new Map<string, Short>();
+					const kept = new Map<string, Short>();
+					const put = (where: Map<string, Short>, type: string, says: string, a: HTMLElement) => {
+						const line = where.get(type + says);
+						if (line) line.links.push(a);
+						else where.set(type + says, { type, says, links: [a] });
+					};
+					const shortLine = ({ type, says, links }: Short) => {
+						const li = lineOf(type, 'more');
+						if (says) li.append(`${says}: `);
+						links.forEach((a, i) => li.append(...(i ? [' · ', a] : [a])));
+						return li;
+					};
+					// Cards taller than their verses push the others away from theirs: a card has room for a few lines.
+					// The Treasury alone (t) serves the verses that no other source has anything for: one line of it is enough.
+					let room = onQuran ? 2 : refs.some(([, , , , , from]) => from !== 't') ? usual : 1;
+					const texts: { li: HTMLElement; type: string; says: string; a: HTMLElement }[] = [];
+					for (const [tb, tc, tv, zc, zv, from, text = '', kind, , flags = 0, note] of refs) {
+						const type = kind || GENERAL;
+						const rel = data.relations[type];
+						const says = (flags & REVERSE && rel.inverse) || rel.label;
 						const a = document.createElement('a');
 						a.href = `${BASE}${bookPath(tb, tc)}#${verseHash(tb, tc, tv)}`;
 						// From The Bible, a surah's name alone would not say which book it is in.
-						const label = folder === 'quran' && !onQuran ? 'Quran' : tb;
-						a.textContent = `${folder === 'quran' ? SIGN.quran : signOf(tb)} ${label} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
-						// A number is OpenBible.info's vote count: used to choose the references, not shown.
-						const about = `${label === tb ? '' : `${tb} ${tc}:${tv}. `}${typeof why === 'number' ? '' : why}`.trim();
-						if (about) a.title = about;
-						if (continues) {
-							a.title = `${about}\n${text}`;
-							if (more) more.append(' · ', a);
-							else {
-								more = document.createElement('li');
-								more.className = 'more';
-								more.append(a);
-								list.append(more);
-							}
+						const toQuran = signOf(tb) === SIGN.quran;
+						const label = toQuran && !onQuran ? 'Quran' : tb;
+						a.textContent = `${signOf(tb)} ${label} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
+						a.title = `${label === tb ? '' : `${tb} ${tc}:${tv}. `}${type === GENERAL ? '' : `${says}. `}${note ? `${note}. ` : ''}Source: ${sourceNames(from)}`;
+						// The signs ☪ and ✡ or ✝ already tell what a parallel between The Quran and The Bible is; these are few, and always shown.
+						const between = toQuran !== onQuran;
+						const named = between || type === GENERAL ? '' : says;
+						if (flags & COMPACT) {
+							if (text) a.title += `\n${text}`;
+							// The parallels of a section that began earlier are the same at all its verses.
+							put(flags & BEGAN && type === 'parallel' ? kept : short, type, named, a);
 							continue;
 						}
-						const li = document.createElement('li');
+						const li = lineOf(type);
 						li.title = text;
 						li.append(a, ' ', text);
-						list.append(li);
+						if (between) full.push(li);
+						else texts.push({ li, type, says: named, a });
+					}
+					const shortLines: HTMLElement[] = [];
+					for (const line of short.values()) {
+						const between = !line.says && line.type !== GENERAL;
+						const n = between ? line.links.length : Math.max(0, Math.min(2, room));
+						if (n) shortLines.push(shortLine({ ...line, links: line.links.slice(0, n) }));
+						if (!between && n) room -= Math.min(n, line.links.length) + (line.says.length > 16 ? 1 : 0); // a long name fills a line
+						for (const a of line.links.slice(n)) put(kept, line.type, line.says, a);
+					}
+					const chosen: HTMLElement[] = [];
+					for (const { li, type, says, a } of texts) {
+						if (room > 0) chosen.push(li), room--;
+						else put(kept, type, says, a), (a.title += `\n${li.title}`);
+					}
+					list.append(...chosen, ...full, ...shortLines);
+					// The verses that refer to this one: a card with nothing else names two of them.
+					const pointing = backRefs.map(([sb, sc, sv, from, tc, tv, zc, zv]) => {
+						const a = document.createElement('a');
+						a.href = `${BASE}${bookPath(sb, sc)}#${verseHash(sb, sc, sv)}`;
+						a.textContent = `${signOf(sb)} ${sb} ${sc}:${sv}`;
+						a.title = `${sb} ${sc}:${sv} refers to ${book} ${tc ? `${tc}:${tv}–${zc === tc ? '' : `${zc}:`}${zv}` : `${c}:${v}`}. Source: ${sourceNames(from)}`;
+						return a;
+					});
+					if (!list.childElementCount && pointing.length) list.append(shortLine({ type: GENERAL, says: '', links: pointing.splice(0, BACK_SHOWN) }));
+					const n = pointing.length + [...kept.values()].reduce((sum, { links }) => sum + links.length, 0);
+					if (n) {
+						// One button under the verse number opens the rest: "←7" when all of it are verses that refer to this one.
+						const toggle = document.createElement('button');
+						toggle.type = 'button';
+						toggle.textContent = kept.size ? `+${n}` : `←${n}`;
+						const parts = [...kept.values()].map(({ says, links }) => `${links.length} ${says || 'general'}`);
+						if (pointing.length) parts.push(`${pointing.length} ${pointing.length === 1 ? 'verse refers' : 'verses refer'} to ${book} ${c}:${v}`);
+						toggle.title = parts.join('\n');
+						toggle.setAttribute('aria-expanded', 'false');
+						let rest: HTMLElement[] | undefined;
+						toggle.addEventListener('click', () => {
+							const open = toggle.getAttribute('aria-expanded') !== 'true';
+							toggle.setAttribute('aria-expanded', String(open));
+							rest ??= [...[...kept.values()].map(shortLine), ...(pointing.length ? [shortLine({ type: GENERAL, says: kept.size ? 'referred to by' : '', links: pointing })] : [])];
+							if (open) {
+								for (const li of rest) li.hidden = hidden.has(li.dataset.type!);
+								list.append(...rest);
+							} else for (const li of rest) li.remove();
+							align();
+						});
+						num.append(toggle);
 					}
 					art.append(num, list);
 					frag.append(art);
@@ -993,12 +1107,15 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 						col,
 						el: art,
 						body,
+						hidden: () => art.hidden,
 						highlight: (on) => art.classList.toggle('active', on),
 					});
-					const link = { from, to: art.dataset.node, type: 'cross-reference', note: '' };
+					xrefCards.push({ art, types });
+					const link: Link = { from, to: art.dataset.node, type: GENERAL, types, note: '' };
 					data.links.push(link);
 					allLinks.push(link);
 				}
+				if (hidden.size) filterCards();
 				content.append(frag);
 				for (const art of content.querySelectorAll<HTMLElement>('.xref-node')) bindHover(art, art.dataset.node!);
 				const foot = content.closest('.column')!.querySelector<HTMLElement>('.crumb-bottom .ct');
@@ -1202,11 +1319,11 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 					const B = anchors.get(y);
 					if (!B || !strictlyVisible(A)) continue;
 					const set = seen.get(B.col);
-					const ofType = seenOfType.get(l.type) ?? seenOfType.set(l.type, new Set()).get(l.type)!;
+					const ofType = (type: string) => seenOfType.get(type) ?? seenOfType.set(type, new Set()).get(type)!;
 					// A card stands for its relationships: one shown on several cards counts once.
-					for (const id of relationships.get(y) ?? [y]) {
+					for (const [id, type] of relationships.get(y) ?? [[y, l.type]]) {
 						set?.add(id);
-						ofType.add(B.col === tc ? l : id);
+						ofType(type).add(B.col === tc ? l : id);
 					}
 				}
 			}
@@ -1442,7 +1559,12 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			}
 		});
 
-		window.addEventListener(HIDDEN_EVENT, () => ((hidden = readHidden()), schedule()));
+		window.addEventListener(HIDDEN_EVENT, () => {
+			hidden = readHidden();
+			filterCards();
+			if (xrefCards.length) align();
+			schedule();
+		});
 
 		let tickFrame = 0;
 		const tickBodies = new Set<HTMLElement>();
@@ -1643,7 +1765,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 				for (const p of placed) {
 					const top = Number.isFinite(p.target) ? Math.max(y, p.target) : y;
 					p.item.style.top = `${top}px`;
-					y = top + p.item.offsetHeight + (colEl.classList.contains('column-xref') ? 4 : 16);
+					y = top + p.item.offsetHeight + (colEl.classList.contains('column-xref') ? 0 : 16); // crowded cards touch, to stay near their verses
 				}
 				// room below so this column can keep moving with the leading column past its last item
 				const lead = root.querySelector<HTMLElement>(`[data-col="${textCols[0].dataset.col}"] .col-body`)!;
@@ -1675,7 +1797,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			const boxOf = (a: Anchor) => boxes.get(a) ?? boxes.set(a, clamp(a, box)).get(a)!;
 
 			for (const link of data.links) {
-				if (hidden.has(link.type)) continue;
+				if (link.types ? [...link.types].every((type) => hidden.has(type)) : hidden.has(link.type)) continue;
 				const A = anchors.get(link.from);
 				const B = anchors.get(link.to);
 				if (!A || !B || A.hidden?.() || B.hidden?.() || closedCols.has(A.col) || closedCols.has(B.col)) continue;
@@ -2151,6 +2273,25 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	.column-xref :global(.xref-node li.more a) {
 		white-space: nowrap;
 	}
+	.column-xref :global(.xref-node > div) {
+		flex: none;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.column-xref :global(.xref-node button) {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--c, #0c8599);
+		font: inherit;
+		font-size: 0.7rem;
+		line-height: 1.4;
+		cursor: pointer;
+	}
+	.column-xref :global(.xref-node button:is(:hover, [aria-expanded='true'])) {
+		color: var(--sl-color-white);
+	}
 	/* A clamped line has no marker of its own. */
 	.column-xref :global(.xref-node li) {
 		position: relative;
@@ -2165,7 +2306,18 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	.column-xref :global(.xref-node a) {
 		font-weight: 600;
 		text-decoration: none;
-		color: #0c8599;
+		color: var(--c, #0c8599);
+	}
+	/* On black, the darker colours of the types need some light. */
+	:global([data-theme='dark']) .column-xref :global(.xref-node :is(a, button:not(:hover, [aria-expanded='true']))) {
+		color: color-mix(in srgb, var(--c, #0c8599) 70%, white);
+	}
+	.column-xref :global(.xref-node[hidden]),
+	.column-xref :global(.xref-node [hidden]) {
+		display: none !important;
+	}
+	.column-xref :global(.xref-node li.more) {
+		color: var(--sl-color-gray-3);
 	}
 	.verses {
 		cursor: pointer;

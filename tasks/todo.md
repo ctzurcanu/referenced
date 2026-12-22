@@ -80,4 +80,27 @@ On the matched verses the model agrees for 90.1% of 7,453 words. No openly licen
 - [x] At the later verses of a passage the links share one short line; the note and text show when you point at them
 - [x] Counts are by id: column header, References tree, totals (`counts` in `StudySurface.astro`, `reference-totals.ts`)
 - [x] Checked: totals and static text of all 1570 pages unchanged; counts match the data at 25 scroll positions in Genesis, Exodus, Luke and Maryam; a scroll step takes as long as before
-- [ ] Not changed: OpenBible.info's own references, mostly one-way (11,363 of 46,353 are answered from the first verse they point to)
+
+# The Bible's own cross-references, both ways
+
+- [x] Every verse a reference covers links back: 46,353 references, 56,724 links back (`public/xref-back/`, built by `scripts/build-backlinks.py`); a verse that already lists the other one gets no second link
+- [x] They open with the arrow under the verse number ("←7"); shown as a line on every card, they pushed the cards of Psalms thousands of pixels from their verses. Crowded cards touch, for the same reason
+- [x] The column and tree counts include them, once each; the totals of the References chapters do not change (each counts at the verse it starts from)
+- [x] Checked in Genesis, Psalms, Luke and 1 Peter: counts match the data at 25 scroll positions
+- [x] Published 2026-12-22
+
+# More sources and types of cross-references
+
+- [x] Seven collections added, all free to republish: Berean Standard Bible (headings and footnotes), World English Bible, Joel Kalvesmaki's quotations, Eusebian canons, ETCBC parallels, Treasury of Scripture Knowledge, Quran Mutashabihat Data (`scripts/build-references.py`, credits in `src/data/reference-sources.json`)
+- [x] Left out: QurSim (no licence found) and the bible-researcher.com list (licence not confirmed; mixes likenesses with quotations)
+- [x] Types under Cross-references: quotes, possible quote (named by a source without saying whether it is a quotation or an allusion), parallel passage, similar wording, name variant, Quran–Bible, cited in notes, general. Each rests on what a source states or a measurement
+- [x] A link several sources share is one relationship with all its sources (`scripts/build-backlinks.py`, now the only writer of `public/xref`)
+- [x] A card has two or three lines; the rest opens with the button under the verse number ("+3")
+- [x] Checked: every link has a target and a way back; tree counts match the data at 20 scroll positions in Matthew, 2 Samuel, Psalms, Isaiah and Al-Baqarah; a scroll step takes as long as before; cards of Psalms and Proverbs are nearer to their verses than before
+- [x] Published 2026-12-22, together with the change above
+
+# Examples beside the Guide
+
+- [x] A column like Cross-References on /docs/referenced-guide, each section level with its examples (`src/components/GuideExamples.astro`, `src/data/guide-examples.json`)
+- [x] A wrong heading, verse, surface or relation type fails the build
+- [x] Checked: every link opens its verse and shows the feature; full build with BASE_PATH passes; dark theme and phone width

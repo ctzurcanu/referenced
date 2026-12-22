@@ -3,8 +3,7 @@ Builds every data file of The Quran, in the same formats the Bible books use (ea
   src/data/aligned/<surah>.json       English and Arabic words with their alignment
   src/data/chapter-meta/<surah>.json  places and events
   public/lex/<surah>.json             hover lexicon of the Arabic words
-  public/xref/<surah>.json            parallels in The Bible, then related verses in The Quran
-  public/xref/<Bible book>.json       gets the same parallels in the other direction (scripts/build-backlinks.py)
+  src/data/references/quran.json      parallels in The Bible, then related verses in The Quran; scripts/build-backlinks.py makes public/xref of them
   public/quran-index.json             surah list with section headings (sidebar)
 
 Usage: python3 -I scripts/build-quran.py <tanzil-uthmani.txt> <clearquran.txt> <quran-morphology.txt> <wiktionary-arabic.jsonl>
@@ -354,7 +353,8 @@ def parallels(ref):
     for r in cited + [r for r in cur['bible'].get(ref, '').split('; ') if r and r not in cited]:
         book, c, a, z = re.fullmatch(r'(.+) (\d+):(\d+)(?:-(\d+))?', r).groups()
         c, a, z = int(c), int(a), int(z or a)
-        yield [book, c, a, c, z, 'Cited here in Maulana Muhammad Ali’s commentary, 1917' if r in cited else 'Parallel in The Bible, chosen for this site', bible_text(book, c, a, z)]
+        # sources (keys of src/data/reference-sources.json): m = cited in Muhammad Ali's commentary, c = chosen for this site
+        yield [book, c, a, c, z, 'm' * (r in cited) + 'c' * (r in cur['bible'].get(ref, '').split('; ')), 'cited' if r in cited else 'quran-bible', '', bible_text(book, c, a, z)]
 for group in ('bible', 'cited', 'headings'):
     for ref in cur[group]: assert tuple(map(int, ref.split(':'))) in en, ref
 
@@ -367,7 +367,7 @@ for b in bible_slugs:
             for e in ch['events']: shared_events[e['id']] = e
 
 has = lambda w, t: re.search(rf'(?<!\w){re.escape(w)}(?!\w)', t)
-out_index, stats = [], Counter()
+out_index, stats, references = [], Counter(), {}
 for s, (title, english) in enumerate(surahs, 1):
     count = max(v for a, v in en if a == s)
     book = {'lang': 'ar', 'verses': {}}
@@ -412,7 +412,7 @@ for s, (title, english) in enumerate(surahs, 1):
         refs = list(parallels(f'{s}:{v}'))
         stats['bible refs'] += len(refs)
         for (rs, rv), sh in related((s, v)):
-            refs.append([name(rs), rs, rv, rs, rv, 'Shares the words ' + '، '.join(sh), short(en[rs, rv], 200), 'quran'])
+            refs.append([name(rs), rs, rv, rs, rv, 'w', 'wording', '، '.join(sh), short(en[rs, rv], 200)])
             stats['quran refs'] += 1
         if refs: xref[f'{s}:{v}'] = refs
 
@@ -442,8 +442,9 @@ for s, (title, english) in enumerate(surahs, 1):
     dump(book, 'src/data/aligned', slug(title) + '.json')
     dump({str(s): {'places': places, 'events': events}}, 'src/data/chapter-meta', slug(title) + '.json')
     dump(lex, 'public/lex', slug(title) + '.json')
-    dump(xref, 'public/xref', slug(title) + '.json')
+    references[title] = xref
 dump(out_index, 'public/quran-index.json')
+dump(references, 'src/data/references/quran.json')
 
 print(dict(stats))
 
