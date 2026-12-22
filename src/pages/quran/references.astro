@@ -1,9 +1,13 @@
 ---
-/** References for every text, map and date shown in The Quran. */
+/** The Quran's last "chapter": totals of its references, then the sources of every text, map and date. */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import ReferenceTotals from '../../components/ReferenceTotals.astro';
+import { partTotal, partTotals } from '../../lib/reference-totals';
 ---
 
-<StarlightPage frontmatter={{ title: 'References', description: 'Where the Quran text, translation, grammar, references, places and dates come from.', tableOfContents: false, prev: false, next: false }}>
+<StarlightPage frontmatter={{ title: `References: ${partTotal('quran')}`, description: 'Where the Quran text, translation, grammar, references, places and dates come from.', tableOfContents: false, prev: false, next: false, head: [{ tag: 'title', content: 'The Quran - References | referenced' }] }}>
+	<ReferenceTotals books={partTotals('quran')} unit="Surah" />
+	<h2>Sources</h2>
 	<ul>
 		<li>
 			<strong>Arabic:</strong> Tanzil Quran Text (Uthmani, version 1.1), © 2007–2026 <a href="https://tanzil.net">Tanzil Project</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, reproduced unchanged. Surah numbers, places and order of revelation from Tanzil's metadata, CC BY.

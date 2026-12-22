@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 export type BookIndex = { book: string; chapters: number[]; sections: { c: number; v: number; title: string }[] };
 
-export const bookSlug = (book: string) => book.toLowerCase().replace(/\s+/g, '-');
+export { bookSlug } from './scripture';
 
 /** The Quran: one entry per surah; `n` is its number, used as the chapter in references ("Al-Baqarah 2:255"). */
 export type SurahIndex = BookIndex & { n: number; english: string };

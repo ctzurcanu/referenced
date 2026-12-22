@@ -20,3 +20,56 @@
 - [ ] Match the other 5,506 verses word by word, if wanted
 
 On the matched verses the model agrees for 90.1% of 7,453 words. No openly licensed human word mapping was found.
+
+# References tree in the sidebar
+
+- [x] Every parent opens and closes, and has a checkbox (the root too)
+- [x] Root renamed from "Relations" to "References"
+- [x] Every type shows its count for the text now shown; a parent shows the sum of its children
+- [x] Checked in the browser; full build passes (1380 pages)
+
+# Reference totals in the References chapters
+
+- [x] Hebrew Bible, New Testament and Quran: totals by type (subtypes first, then the parent's sum) and by book
+- [x] Chapter title and sidebar entry carry the total ("References: 18203")
+- [x] Checked: totals for Acts match its page; The Quran's 4319 cross-references match the earlier count; full build passes (1382 pages)
+- [x] Word translations: a section of their own with the total and a count per book, not part of the title's number
+
+# Links, votes and logo
+
+- [x] OpenBible.info vote counts are no longer shown
+- [x] Logo links to the GitHub repository in another tab (`src/components/SiteTitle.astro`)
+- [x] Highlighting a link leaves the others as they are; lines are 1px, highlighted 2px
+
+# Menu of links on a verse
+
+- [x] Clicking a verse (English or original) opens links to it on other sites, in new tabs
+- [x] Sources in `src/data/verse-sources.json`; Hebrew verse numbers in `src/data/verse-numbering.json`
+- [x] Checked: the Hebrew numbering against Sefaria's text in every chapter where it differs; book names of Bible Hub, Blue Letter Bible (Vulgate) and YouVersion for all 66 books
+
+# Addresses that name each level
+
+- [x] /h-bible/genesis#1:13, /new-testament/acts#7:9, /quran/12#4 (surah number), /docs/p52 (built in `src/lib/scripture.ts`)
+- [x] References under each part: /h-bible/references, /new-testament/references, /quran/references
+- [x] Old addresses, with their verse links, lead to the new ones (`src/components/Moved.astro`)
+- [x] Full build (1570 pages, 1378 of them old addresses): 60,951 internal links all have a target; checked in the browser
+
+# Faster surfaces
+
+- [x] Surfaces no longer sit in Starlight's `.sl-markdown-content` (`src/components/MarkdownContent.astro`): its `:has()` styles made every change restyle the whole book. Keep `:has()` off anything that holds a surface
+- [x] Lines are kept and moved, not redrawn (`draw` in `StudySurface.astro`); changing counts and headers edit their text in place (`src/lib/set-text.ts`)
+- [x] Words are written as short plain HTML; `data-w` is the word's group within its verse
+- [x] Italics are asked for before the text, so a late font does not lay out the book twice
+- [x] Genesis, built site: a scroll step 542 → 17 ms, first lines 2.5 → 0.8 s, page 6.0 → 3.2 MB
+- [x] Checked: text, links and word groups of all 1570 pages unchanged; same styles on 7 pages; same lines, counts, highlights and menu in 12 runs on Genesis and Acts
+
+# English only
+
+- [x] Language dropdown and Romanian pages removed; old /ro/ addresses lead to the English pages (`src/pages/ro/[...old].astro`)
+- [x] Romanian translations stay as sources in the verse menu
+- [x] Full build passes; no page has a language dropdown or a link to /ro/
+
+# Page title follows the verse
+
+- [x] "The Hebrew Bible - Genesis 1:13 | referenced", changed together with the address (`nameVerse` in `StudySurface.astro`)
+- [x] Same form for the New Testament, the Quran, the references pages and Other Texts

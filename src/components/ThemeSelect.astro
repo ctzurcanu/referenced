@@ -1,25 +1,33 @@
 ---
-/** Theme switcher showing only icons (moon / sun / laptop); otherwise Starlight's own ThemeSelect. */
+/**
+ * Theme switcher showing only icons (moon / sun / laptop), in the closed box and in the open list.
+ * Not a native <select>: its list can hold only text, and the computer exists there only as a colored emoji.
+ */
 import { Icon } from '@astrojs/starlight/components';
-import Select from '@astrojs/starlight/components/Select.astro';
+
+const themes = [
+	{ value: 'dark', icon: 'moon', label: Astro.locals.t('themeSelect.dark') },
+	{ value: 'light', icon: 'sun', label: Astro.locals.t('themeSelect.light') },
+	{ value: 'auto', icon: 'laptop', label: Astro.locals.t('themeSelect.auto') },
+] as const;
 ---
 
-<starlight-theme-select>
-	<Select
-		label={Astro.locals.t('themeSelect.accessibleLabel')}
-		options={[
-			{ label: '☾', selected: false, value: 'dark' },
-			{ label: '☀', selected: false, value: 'light' },
-			{ label: '💻', selected: true, value: 'auto' },
-		]}
-		width="0.5em"
-	>
-		<Fragment slot="icon">
-			<Icon name="moon" class="sl-theme-icon-dark" />
-			<Icon name="sun" class="sl-theme-icon-light" />
-			<Icon name="laptop" class="sl-theme-icon-auto" />
-		</Fragment>
-	</Select>
+<starlight-theme-select data-choice="auto">
+	<details>
+		<summary aria-label={Astro.locals.t('themeSelect.accessibleLabel')}>
+			{themes.map(({ value, icon }) => <Icon name={icon} class={`sl-theme-icon-${value}`} />)}
+			<Icon name="down-caret" class="caret" />
+		</summary>
+		<div class="list">
+			{
+				themes.map(({ value, icon, label }) => (
+					<button type="button" value={value} aria-label={label} title={label} aria-pressed={String(value === 'auto')}>
+						<Icon name={icon} />
+					</button>
+				))
+			}
+		</div>
+	</details>
 </starlight-theme-select>
 
 {/* Inlined to avoid FOUC. Uses `set:html` to avoid an incorrect type error. */}
@@ -27,24 +35,73 @@ import Select from '@astrojs/starlight/components/Select.astro';
 	is:inline
 	set:html={`(() => {
 		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
-		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+		if (theme) document.querySelectorAll('starlight-theme-select').forEach((s) => { s.dataset.choice = theme; });
 	})();`}
 ></script>
 
 <style>
 	@layer starlight.components {
-		starlight-theme-select:has([value='dark']:not(:checked)) :global(.sl-theme-icon-dark),
-		starlight-theme-select:has([value='light']:not(:checked)) :global(.sl-theme-icon-light),
-		starlight-theme-select:has([value='auto']:not(:checked)) :global(.sl-theme-icon-auto) {
+		details {
+			position: relative;
+		}
+		summary {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			padding-block: 0.625rem;
+			color: var(--sl-color-gray-2);
+			font-size: 0.875rem;
+			cursor: pointer;
+			list-style: none;
+		}
+		summary::-webkit-details-marker {
 			display: none;
 		}
-		/* Only the icon shows in the closed dropdown; the open list shows the symbols. */
-		starlight-theme-select :global(select) {
-			color: transparent;
+		summary:hover {
+			color: var(--sl-color-white);
 		}
-		starlight-theme-select :global(option) {
-			color: var(--sl-color-gray-1);
-			text-align: center;
+		.caret {
+			font-size: 1.25rem;
+		}
+		/* The closed box shows only the chosen theme's icon. */
+		starlight-theme-select:not([data-choice='dark']) .sl-theme-icon-dark,
+		starlight-theme-select:not([data-choice='light']) .sl-theme-icon-light,
+		starlight-theme-select:not([data-choice='auto']) .sl-theme-icon-auto {
+			display: none;
+		}
+		.list {
+			position: absolute;
+			z-index: 1;
+			top: 100%;
+			inset-inline-start: -0.75rem;
+			display: flex;
+			flex-direction: column;
+			padding: 0.25rem;
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.5rem;
+			background-color: var(--sl-color-bg-nav);
+			box-shadow: var(--sl-shadow-md);
+		}
+		/* In the phone menu the switcher is the last row, so the list opens upwards. */
+		:global(.mobile-preferences) .list {
+			top: auto;
+			bottom: 100%;
+			inset-inline-start: -0.25rem;
+		}
+		button {
+			display: flex;
+			padding: 0.5rem;
+			border: 0;
+			border-radius: 0.25rem;
+			background-color: transparent;
+			color: var(--sl-color-gray-2);
+			font-size: 0.875rem;
+			cursor: pointer;
+		}
+		button:hover,
+		button[aria-pressed='true'] {
+			background-color: var(--sl-color-gray-6);
+			color: var(--sl-color-white);
 		}
 	}
 </style>
@@ -77,9 +134,12 @@ import Select from '@astrojs/starlight/components/Select.astro';
 	/** Update select menu UI, document theme, and local storage state. */
 	function onThemeChange(theme: Theme): void {
 		document
-			.querySelectorAll<HTMLSelectElement>('starlight-theme-select select')
+			.querySelectorAll<HTMLElement>('starlight-theme-select')
 			.forEach((select) => {
-				select.value = theme;
+				select.dataset.choice = theme;
+				select.querySelectorAll('button').forEach((button) => {
+					button.setAttribute('aria-pressed', String(button.value === theme));
+				});
 			});
 		document.documentElement.dataset.theme = theme === 'auto' ? getPreferredColorScheme() : theme;
 		storeTheme(theme);
@@ -94,10 +154,29 @@ import Select from '@astrojs/starlight/components/Select.astro';
 		constructor() {
 			super();
 			onThemeChange(loadTheme());
-			this.querySelector('select')?.addEventListener('change', (e) => {
-				if (e.currentTarget instanceof HTMLSelectElement) {
-					onThemeChange(parseTheme(e.currentTarget.value));
+			const details = this.querySelector('details')!;
+			const close = () => {
+				details.open = false;
+				details.querySelector('summary')!.focus();
+			};
+			details.querySelectorAll('button').forEach((button) => {
+				button.addEventListener('click', () => {
+					onThemeChange(parseTheme(button.value));
+					close();
+				});
+			});
+			details.addEventListener('keydown', (e) => {
+				if (e.key === 'Escape' && details.open) {
+					e.stopPropagation();
+					close();
 				}
+			});
+			// A click elsewhere, or tabbing out, closes the list.
+			document.addEventListener('click', (e) => {
+				if (!details.contains(e.target as Node)) details.open = false;
+			});
+			details.addEventListener('focusout', (e) => {
+				if (e.relatedTarget && !details.contains(e.relatedTarget as Node)) details.open = false;
 			});
 		}
 	}

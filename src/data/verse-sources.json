@@ -1,0 +1,29 @@
+{
+	"_note": "The links in the menu of a verse, in this order. name: shown in the menu. languages: language codes (languageNames has those the browser may not know by name). texts: hebrew, new, quran, or names of single books. url: {book}, {chapter} and {verse} are filled in; for The Quran, {chapter} is the number of the surah. Optional: books (a list from bookNames, for a site that names books its own way; a book not in the list keeps its English name), space (what replaces spaces in a book name), lowercase (true: book names in small letters), numbering (a list from verse-numbering.json, for a site that numbers verses differently).",
+	"sources": [
+		{ "name": "Sefaria", "languages": ["he", "en"], "texts": ["hebrew"], "books": "sefaria", "space": "_", "numbering": "hebrew", "url": "https://www.sefaria.org/{book}.{chapter}.{verse}?lang=bi&aliyot=0&with=all&lang2=en" },
+		{ "name": "Targum Onkelos (Sefaria)", "languages": ["arc", "en"], "texts": ["Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy"], "numbering": "hebrew", "url": "https://www.sefaria.org/Onkelos_{book}.{chapter}.{verse}?lang=bi" },
+		{ "name": "Interlinear (Bible Hub)", "languages": ["he", "en"], "texts": ["hebrew"], "books": "biblehub", "space": "_", "lowercase": true, "url": "https://biblehub.com/interlinear/{book}/{chapter}-{verse}.htm" },
+		{ "name": "Interlinear (Bible Hub)", "languages": ["grc", "en"], "texts": ["new"], "books": "biblehub", "space": "_", "lowercase": true, "url": "https://biblehub.com/interlinear/{book}/{chapter}-{verse}.htm" },
+		{ "name": "Septuagint (Blue Letter Bible)", "languages": ["grc"], "texts": ["hebrew"], "url": "https://www.blueletterbible.org/lxx/{book}/{chapter}/{verse}/" },
+		{ "name": "Vulgate (Blue Letter Bible)", "languages": ["la"], "texts": ["hebrew", "new"], "url": "https://www.blueletterbible.org/vul/{book}/{chapter}/{verse}/" },
+		{ "name": "English translations (Bible Hub)", "languages": ["en"], "texts": ["hebrew", "new"], "books": "biblehub", "space": "_", "lowercase": true, "url": "https://biblehub.com/{book}/{chapter}-{verse}.htm" },
+		{ "name": "Many languages (Bible Hub)", "languages": ["mul"], "texts": ["hebrew", "new"], "books": "biblehub", "space": "_", "lowercase": true, "url": "https://biblehub.com/multi/{book}/{chapter}-{verse}.htm" },
+		{ "name": "Quran.com", "languages": ["ar", "en"], "texts": ["quran"], "url": "https://quran.com/{chapter}/{verse}" },
+		{ "name": "Quranic Arabic Corpus", "languages": ["ar", "en"], "texts": ["quran"], "url": "https://corpus.quran.com/wordbyword.jsp?chapter={chapter}&verse={verse}" },
+		{ "name": "QuranX", "languages": ["ar", "en"], "texts": ["quran"], "url": "https://quranx.com/{chapter}.{verse}" }
+	],
+	"languageNames": {
+		"arc": { "en": "Aramaic", "ro": "aramaică" },
+		"grc": { "en": "Greek", "ro": "greacă" },
+		"mul": { "en": "Multiple", "ro": "mai multe" }
+	},
+	"bookNames": {
+		"sefaria": { "1 Samuel": "I Samuel", "2 Samuel": "II Samuel", "1 Kings": "I Kings", "2 Kings": "II Kings", "1 Chronicles": "I Chronicles", "2 Chronicles": "II Chronicles" },
+		"biblehub": { "Song of Songs": "songs" },
+		"usfm": {
+			"Genesis": "GEN", "Exodus": "EXO", "Leviticus": "LEV", "Numbers": "NUM", "Deuteronomy": "DEU", "Joshua": "JOS", "Judges": "JDG", "Ruth": "RUT", "1 Samuel": "1SA", "2 Samuel": "2SA", "1 Kings": "1KI", "2 Kings": "2KI", "1 Chronicles": "1CH", "2 Chronicles": "2CH", "Ezra": "EZR", "Nehemiah": "NEH", "Esther": "EST", "Job": "JOB", "Psalms": "PSA", "Proverbs": "PRO", "Ecclesiastes": "ECC", "Song of Songs": "SNG", "Isaiah": "ISA", "Jeremiah": "JER", "Lamentations": "LAM", "Ezekiel": "EZK", "Daniel": "DAN", "Hosea": "HOS", "Joel": "JOL", "Amos": "AMO", "Obadiah": "OBA", "Jonah": "JON", "Micah": "MIC", "Nahum": "NAM", "Habakkuk": "HAB", "Zephaniah": "ZEP", "Haggai": "HAG", "Zechariah": "ZEC", "Malachi": "MAL",
+			"Matthew": "MAT", "Mark": "MRK", "Luke": "LUK", "John": "JHN", "Acts": "ACT", "Romans": "ROM", "1 Corinthians": "1CO", "2 Corinthians": "2CO", "Galatians": "GAL", "Ephesians": "EPH", "Philippians": "PHP", "Colossians": "COL", "1 Thessalonians": "1TH", "2 Thessalonians": "2TH", "1 Timothy": "1TI", "2 Timothy": "2TI", "Titus": "TIT", "Philemon": "PHM", "Hebrews": "HEB", "James": "JAS", "1 Peter": "1PE", "2 Peter": "2PE", "1 John": "1JN", "2 John": "2JN", "3 John": "3JN", "Jude": "JUD", "Revelation": "REV"
+		}
+	}
+}

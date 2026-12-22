@@ -1,9 +1,22 @@
 ---
-/** The Bible's last "chapter": references for every text, map and date shown on this site. */
+/**
+ * The last "chapter" of the Hebrew Bible (/h-bible/references) and of the New Testament (/new-testament/references):
+ * totals of their references, then the sources of every text, map and date.
+ */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import ReferenceTotals from '../../components/ReferenceTotals.astro';
+import { partTotal, partTotals } from '../../lib/reference-totals';
+import { FOLDER, PART_NAME } from '../../lib/scripture';
+
+export function getStaticPaths() {
+	return (['hebrew', 'new'] as const).map((part) => ({ params: { testament: FOLDER[part] }, props: { part } }));
+}
+const { part } = Astro.props;
 ---
 
-<StarlightPage frontmatter={{ title: 'References', description: 'Where the Bible text, original languages, alignments, places and dates come from.', tableOfContents: false, prev: false, next: false }}>
+<StarlightPage frontmatter={{ title: `References: ${partTotal(part)}`, description: 'Where the Bible text, original languages, alignments, places and dates come from.', tableOfContents: false, prev: false, next: false, head: [{ tag: 'title', content: `${PART_NAME[part]} - References | referenced` }] }}>
+	<ReferenceTotals books={partTotals(part)} unit="Book" />
+	<h2>Sources</h2>
 	<ul>
 		<li><strong>English:</strong> Berean Standard Bible (BSB), public domain. Section headings from the same.</li>
 		<li>
@@ -24,7 +37,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 			<strong>Cross-references:</strong> <a href="https://www.openbible.info/labs/cross-references/">OpenBible.info Cross References</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The three most voted references of each verse (at least 5 votes) are shown.
 		</li>
 		<li>
-			<strong>References to The Quran:</strong> the links of <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}quran/references/`}>The Quran's own references</a> in the other direction, shown at the first verse of each passage. Some are passages cited in the notes of Maulana Muhammad Ali's 1917 translation; the others were chosen for this site with an AI assistant (Claude). English: Talal Itani, <a href="https://clearquran.com">ClearQuran.com</a>, <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.
+			<strong>References to The Quran:</strong> the links of <a href={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}quran/references`}>The Quran's own references</a> in the other direction, shown at the first verse of each passage. Some are passages cited in the notes of Maulana Muhammad Ali's 1917 translation; the others were chosen for this site with an AI assistant (Claude). English: Talal Itani, <a href="https://clearquran.com">ClearQuran.com</a>, <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.
 		</li>
 		<li>
 			<strong>Lexicon and grammar:</strong> <a href="https://github.com/STEPBible/STEPBible-Data">STEPBible Data</a> by Tyndale House, Cambridge (<a href="https://www.stepbible.org">STEPBible.org</a>): brief lexicons of extended Strong's numbers (TBESH, TBESG), morphology code expansions (TEHMC, TEGMC) and the tagged Hebrew Old Testament (TAHOT), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Greek grammar codes from SBLGNT as packaged by Clear-Bible.

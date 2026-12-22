@@ -1,0 +1,21 @@
+---
+/** Old Bible addresses: /bible/genesis/, /bible/genesis/12/ and /bible/references/… */
+import Moved from '../../components/Moved.astro';
+import { bibleIndex, bookSlug } from '../../lib/bible-index';
+import { bookPath } from '../../lib/scripture';
+
+export function getStaticPaths() {
+	const move = (old: string, to: string, chapter?: number) => ({ params: { old }, props: { to, chapter } });
+	return [
+		...bibleIndex().flatMap((b) => {
+			const to = bookPath(b.book, 1);
+			return [move(bookSlug(b.book), to), ...b.chapters.map((_, i) => move(`${bookSlug(b.book)}/${i + 1}`, to, i + 1))];
+		}),
+		move('references', 'h-bible/references'),
+		move('references/hebrew', 'h-bible/references'),
+		move('references/new', 'new-testament/references'),
+	];
+}
+---
+
+<Moved {...Astro.props} />

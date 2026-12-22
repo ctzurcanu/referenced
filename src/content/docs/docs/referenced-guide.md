@@ -1,5 +1,8 @@
 ---
 title: referenced Guide
+head:
+  - tag: title
+    content: Other Texts - referenced Guide | referenced
 description: How to install and run referenced, and how to build linked study sites like the Bible from .md and .json files.
 ---
 
@@ -33,14 +36,14 @@ The other files in `scripts/` (`build-aligned.py`, `build-lex.py`, `build-xref.p
 | Images (manuscripts, photos) | `public/…` (e.g. `public/texts/p52/recto.jpg`) |
 | Relation types (link kinds and colours) | `src/data/relations.json` |
 | Bible text, alignment, chapter data | `src/data/bible/`, `src/data/aligned/`, `src/data/chapter-meta/` |
-| Normal doc pages, like this one | `src/content/docs/` (`ro/` for Romanian) |
+| Normal doc pages, like this one | `src/content/docs/` |
 | Schema of every column kind | `src/content.config.ts` |
 
 ## A study surface
 
-A surface is one file in `src/content/surfaces/`. Its file name is its id, and it appears at `/texts/<id>/` and in the sidebar under **Other Texts** without any other step. It has four parts:
+A surface is one file in `src/content/surfaces/`. Its file name is its id, and it appears at `/docs/<id>` and in the sidebar under **Other Texts** without any other step. It has four parts:
 
-- `title`: a string, or one string per language: `{ "en": "…", "ro": "…" }`. Every `title` and `label` below accepts the same.
+- `title`: a string.
 - `columns`: the columns, left to right. Each has a `kind`, an `id`, a `title` and `items`.
 - `marks` (optional): runs of words inside Bible verses that links can join.
 - `links`: typed connections between any two ids (items, marks, image regions, Markdown marks).
@@ -49,7 +52,7 @@ A minimal `.json` surface:
 
 ```json
 {
-  "title": { "en": "Sent out from Antioch", "ro": "Trimiși din Antiohia" },
+  "title": "Sent out from Antioch",
   "columns": [
     { "kind": "text", "id": "acts", "title": "Acts 13",
       "items": [{ "id": "a-sent", "ref": "Acts 13:1-4", "title": "Sent out" }] },
@@ -161,11 +164,27 @@ Marked words take the colour of the relation they are linked by.
 `src/data/relations.json` is a tree. Entries without `color` are groups; entries with a `parent` and a `color` are the types links use. `directional: false` draws a link without an arrow.
 
 ```json
-{ "id": "translates", "parent": "textual", "label": { "en": "translated as", "ro": "tradus prin" },
+{ "id": "translates", "parent": "textual", "label": "translated as",
   "color": "#5f3dc4", "directional": true }
 ```
 
-The tree appears in the sidebar under **Relations**, where checkboxes hide or show each type on every surface.
+The tree appears in the sidebar under **References**, where checkboxes hide or show each type, or everything under a parent, on every surface. The numbers count the entries that belong to the text now shown; a parent's number is the sum of its children's.
+
+## Links from a verse to other sites
+
+Clicking a verse, or its number in the Cross-References column, opens a menu of links to that verse on other sites, each in a new tab. The links come from `src/data/verse-sources.json`; to add one, add an entry to `sources`:
+
+```json
+{ "name": "Septuagint (Blue Letter Bible)", "languages": ["grc"], "texts": ["hebrew"],
+  "url": "https://www.blueletterbible.org/lxx/{book}/{chapter}/{verse}/" }
+```
+
+- `url`: `{book}`, `{chapter}` and `{verse}` are filled in. For The Quran, `{chapter}` is the number of the surah.
+- `texts`: where the link is shown: `hebrew`, `new`, `quran`, or names of single books.
+- `languages`: language codes, shown beside the name.
+- `books` (optional): a list from `bookNames` in the same file, for a site with its own book names, such as `GEN`. A book not in the list keeps its English name.
+- `space` and `lowercase` (optional): what replaces spaces in a book name, and whether it is written in small letters: `"_"` and `true` give `1_samuel`.
+- `numbering` (optional): `hebrew` for a site that numbers verses as the Hebrew Bible does, where Joel 2:28 is 3:1. The rules are in `src/data/verse-numbering.json`.
 
 ## Writing a surface in Markdown
 

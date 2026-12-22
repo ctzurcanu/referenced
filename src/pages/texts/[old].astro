@@ -1,0 +1,11 @@
+---
+/** Old addresses of the other texts: /texts/p52/ */
+import { getCollection } from 'astro:content';
+import Moved from '../../components/Moved.astro';
+
+export async function getStaticPaths() {
+	return (await getCollection('surfaces')).map((s) => ({ params: { old: s.id }, props: { to: `docs/${s.id}` } }));
+}
+---
+
+<Moved {...Astro.props} />

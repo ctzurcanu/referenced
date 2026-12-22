@@ -1,0 +1,11 @@
+---
+/** Old surah addresses, by name: /quran/yusuf/ */
+import Moved from '../../../components/Moved.astro';
+import { bookSlug, quranIndex } from '../../../lib/bible-index';
+
+export function getStaticPaths() {
+	return quranIndex().map((s) => ({ params: { old: bookSlug(s.book) }, props: { to: `quran/${s.n}` } }));
+}
+---
+
+<Moved {...Astro.props} />

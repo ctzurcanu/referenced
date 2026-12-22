@@ -1,5 +1,5 @@
 ---
-/** One page per study surface written in src/content/surfaces/ (any text, not only the Bible), at /texts/<id>/. */
+/** One page per study surface written in src/content/surfaces/ (any text, not only the Bible), at /docs/<id>. */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
 import StudySurface from '../../components/StudySurface.astro';
@@ -11,6 +11,6 @@ const { title } = Astro.props;
 const name = typeof title === 'string' ? title : (title.en ?? Object.values(title)[0]);
 ---
 
-<StarlightPage frontmatter={{ title: name, tableOfContents: false, pagefind: true, prev: false, next: false }}>
+<StarlightPage frontmatter={{ title: `Other Texts - ${name}`, tableOfContents: false, pagefind: true, prev: false, next: false }}>
 	<StudySurface surface={Astro.params.surface} lang="en" />
 </StarlightPage>

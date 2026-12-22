@@ -1,0 +1,10 @@
+---
+/** Old addresses of the guides: /guides/referenced-guide/ */
+import Moved from '../../components/Moved.astro';
+
+export function getStaticPaths() {
+	return ['getting-started', 'referenced-guide'].map((old) => ({ params: { old }, props: { to: `docs/${old}` } }));
+}
+---
+
+<Moved {...Astro.props} />

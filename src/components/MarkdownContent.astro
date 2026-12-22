@@ -1,0 +1,18 @@
+---
+/**
+ * Starlight's content wrapper, for every page but the study surfaces. Its stylesheet tests what follows each
+ * element (:has()), so on a whole book any change to the page made the browser restyle every word. A surface
+ * uses none of it: its page gets neither the wrapper nor the stylesheet.
+ */
+import markdownCss from '@astrojs/starlight/style/markdown.css?url';
+
+const html = await Astro.slots.render('default');
+const surface = html.trimStart().startsWith('<section class="study-surface');
+---
+
+{surface ? <Fragment set:html={html} /> : (
+	<div>
+		<link rel="stylesheet" href={markdownCss} />
+		<div class="sl-markdown-content" set:html={html} />
+	</div>
+)}

@@ -6,77 +6,43 @@
  */
 import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
 import { getCollection, getEntry, render } from 'astro:content';
-import { bibleIndex, bookSlug } from '../lib/bible-index';
-import { SIGN } from '../lib/scripture';
+import { bibleIndex } from '../lib/bible-index';
+import { FOLDER, SIGN } from '../lib/scripture';
+import { partTotal } from '../lib/reference-totals';
+import { relationTree } from '../lib/relation-tree';
+import RelationNode from './RelationNode.astro';
 
-const lang = Astro.locals.starlightRoute.lang?.startsWith('ro') ? 'ro' : 'en';
-const t = (v: string | Record<string, string>) => (typeof v === 'string' ? v : (v[lang] ?? v.en));
-const relations = await getCollection('relations');
-type Node = { id: string; label: string; color?: string; directional: boolean; children: Node[] };
-const nodes = new Map<string, Node>(
-	relations.map((r) => [r.id, { id: r.id, label: t(r.data.label), color: r.data.color, directional: r.data.directional, children: [] }]),
-);
-const roots: Node[] = [];
-for (const r of relations) {
-	const n = nodes.get(r.id)!;
-	const parent = r.data.parent && nodes.get(r.data.parent);
-	if (parent) parent.children.push(n);
-	else roots.push(n);
-}
+const t = (v: string | Record<string, string>) => (typeof v === 'string' ? v : v.en);
+const roots = await relationTree('en');
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-// Other texts: every study surface in src/content/surfaces/, at /texts/<id>/
-const texts = (await getCollection('surfaces')).map((s) => ({ href: `${base}texts/${s.id}/`, title: t(s.data.title) }));
+// Other texts: every study surface in src/content/surfaces/, at /docs/<id>
+const texts = (await getCollection('surfaces')).map((s) => ({ href: `${base}docs/${s.id}`, title: t(s.data.title) }));
 // The referenced Guide (a docs page) heads the Other Texts tree; its sections are its children.
-const guideHref = `${base}guides/referenced-guide/`;
-const onGuide = Astro.url.pathname.replace(/\/?$/, '/').endsWith('/guides/referenced-guide/');
-const guide = await getEntry('docs', 'guides/referenced-guide');
+const here = Astro.url.pathname.replace(/\/$/, '');
+const guideHref = `${base}docs/referenced-guide`;
+const onGuide = here.endsWith('/docs/referenced-guide');
+const guide = await getEntry('docs', 'docs/referenced-guide');
 const guideSections = guide ? (await render(guide)).headings.filter((h) => h.depth === 2) : [];
-const current = Astro.url.pathname.match(/\/(bible|quran)\/([^/]+)\/?$/);
 // The three trees. The Bible's index holds both testaments: each shows its own range of books.
 const books = bibleIndex();
 const split = books.findIndex((b) => b.book === 'Matthew');
-const currentBook = current && current[2] !== 'references' ? current[2] : '';
-const currentTree = !current ? '' : current[1] === 'quran' ? 'quran' : !currentBook ? '' : books.findIndex((b) => bookSlug(b.book) === currentBook) < split ? 'hebrew' : 'new';
+// Each tree ends with its References: /h-bible/references, /new-testament/references, /quran/references.
+const [, folder, page = ''] = here.match(/\/(h-bible|new-testament|quran)\/([^/]+)$/) ?? [];
+const currentTree = Object.entries(FOLDER).find(([, f]) => f === folder)?.[0] ?? '';
+const currentBook = page === 'references' ? '' : page;
 const trees = [
-	{ id: 'hebrew', folder: 'bible', from: 0, to: split },
-	{ id: 'new', folder: 'bible', from: split, to: books.length },
-	{ id: 'quran', folder: 'quran', from: 0, to: undefined },
+	{ id: 'hebrew', index: 'bible', from: 0, to: split },
+	{ id: 'new', index: 'bible', from: split, to: books.length },
+	{ id: 'quran', index: 'quran', from: 0, to: undefined },
 ] as const;
-const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'Noul Testament', quran: 'Coranul', texts: 'Alte texte', guide: 'Ghidul referenced' } : { rel: 'Relations', hebrew: 'The Hebrew Bible', new: 'The New Testament', quran: 'The Quran', texts: 'Other Texts', guide: 'referenced Guide' };
+const L = { rel: 'References', hebrew: 'The Hebrew Bible', new: 'The New Testament', quran: 'The Quran', texts: 'Other Texts', guide: 'referenced Guide' };
 ---
 
 
 <div class="rfr-trees">
-	<details class="tree">
-		<summary>{L.rel}</summary>
-		<ul class="rel-tree">
-			{
-				roots.map((g) => (
-					<li>
-						<label>
-							<input type="checkbox" checked data-rel={g.id} data-children={g.children.map((c) => c.id).join(' ')} />
-							{g.color && <span class="swatch" style={`--c:${g.color}`} />}
-							<strong>{g.label}</strong>
-						</label>
-						{g.children.length > 0 && (
-							<ul>
-								{g.children.map((c) => (
-									<li>
-										<label>
-											<input type="checkbox" checked data-rel={c.id} data-parent={g.id} />
-											<span class="swatch" style={`--c:${c.color}`} />
-											{c.label}
-											{c.directional && ' →'}
-										</label>
-									</li>
-								))}
-							</ul>
-						)}
-					</li>
-				))
-			}
-		</ul>
-	</details>
+	<div class="rel-tree">
+		<RelationNode node={{ id: '', label: L.rel, directional: false, children: roots }} />
+	</div>
 
 	{
 		trees.map((k) => (
@@ -86,8 +52,9 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 				</summary>
 				<div
 					class="book-tree"
-					data-index={`${base}${k.folder}-index.json`}
-					data-base={`${base}${k.folder}/`}
+					data-index={`${base}${k.index}-index.json`}
+					data-base={`${base}${FOLDER[k.id]}/`}
+					data-total={partTotal(k.id)}
 					data-from={k.from}
 					data-to={k.to}
 					data-current-book={k.id === currentTree ? currentBook : ''}
@@ -116,7 +83,7 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 			{
 				texts.map((x) => (
 					<li>
-						<a href={x.href} aria-current={Astro.url.pathname === x.href ? 'page' : undefined}>
+						<a href={x.href} aria-current={here === x.href ? 'page' : undefined}>
 							{x.title}
 						</a>
 					</li>
@@ -130,41 +97,47 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 
 
 <script>
-	import { readHidden, writeHidden } from '../lib/relation-filter';
+	import { bookSlug } from '../lib/scripture';
+	import { COUNTS_EVENT, readCount, readHidden, writeHidden } from '../lib/relation-filter';
+	import { setText } from '../lib/set-text';
 
 	// ---- Relation tree: checkboxes hide/show relation types everywhere ----
-	const boxes = [...document.querySelectorAll<HTMLInputElement>('.rel-tree input[data-rel]')];
+	// A parent (any level) stands for the types below it: its checkbox sets them all, its count is their sum.
+	const nodes = [...document.querySelectorAll<HTMLElement>('.rel-tree .rel-node')].map((el) => ({
+		box: el.querySelector<HTMLInputElement>('input')!,
+		count: el.querySelector<HTMLElement>('.n')!,
+		types: [...el.querySelectorAll<HTMLInputElement>('input[data-rel]')].map((b) => b.dataset.rel!),
+	}));
 	const sync = () => {
 		const hidden = readHidden();
-		for (const b of boxes) {
-			const kids = b.dataset.children?.split(' ').filter(Boolean) ?? [];
-			if (kids.length) {
-				const off = kids.filter((k) => hidden.has(k)).length;
-				b.checked = off === 0;
-				b.indeterminate = off > 0 && off < kids.length;
-			} else b.checked = !hidden.has(b.dataset.rel!);
+		for (const { box, types } of nodes) {
+			const off = types.filter((k) => hidden.has(k)).length;
+			box.checked = off === 0;
+			box.indeterminate = off > 0 && off < types.length;
 		}
 	};
-	for (const b of boxes)
-		b.addEventListener('change', () => {
+	for (const { box, types } of nodes)
+		box.addEventListener('change', () => {
 			const hidden = readHidden();
-			const ids = b.dataset.children?.split(' ').filter(Boolean).length
-				? b.dataset.children!.split(' ')
-				: [b.dataset.rel!];
-			for (const id of ids) (b.checked ? hidden.delete(id) : hidden.add(id));
+			for (const id of types) (box.checked ? hidden.delete(id) : hidden.add(id));
 			writeHidden(hidden);
 			sync();
 		});
 	sync();
+	const showCounts = () => {
+		for (const { count, types } of nodes) setText(count, String(types.reduce((n, k) => n + readCount(k), 0)));
+	};
+	window.addEventListener(COUNTS_EVENT, showCounts);
+	showCounts();
 
 	// ---- Trees of the Hebrew Bible, the New Testament and The Quran, built from cached JSON indexes ----
 	// A surah has a number `n` and one chapter, so its sections sit directly under it.
 	type Book = { book: string; n?: number; english?: string; chapters: number[]; sections: { c: number; v: number; title: string }[] };
 	for (const host of document.querySelectorAll<HTMLElement>('.book-tree')) {
-		const slug = (b: string) => b.toLowerCase().replace(/\s+/g, '-');
+		const slug = (b: Book) => (b.n ? String(b.n) : bookSlug(b.book));
 		const base = host.dataset.base!;
 		const curBook = host.dataset.currentBook;
-		const curCh = Number(location.hash.match(/^#c(\d+)/)?.[1] ?? 1);
+		const curCh = Number(location.hash.match(/^#(\d+)/)?.[1] ?? 1);
 		fetch(host.dataset.index!, { cache: 'force-cache' })
 			.then((r) => r.json())
 			.then((all: Book[]) => {
@@ -183,12 +156,12 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 						built = true;
 						const chs = document.createElement('ul');
 						if (b.n) {
-							const at = Number(location.hash.match(/v(\d+)$/)?.[1] ?? 1);
-							const now = slug(b.book) === curBook ? b.sections.findLast((s) => s.v <= at) : undefined;
+							const at = Number(location.hash.match(/^#(\d+)/)?.[1] ?? 1);
+							const now = slug(b) === curBook ? b.sections.findLast((s) => s.v <= at) : undefined;
 							for (const s of b.sections) {
 								const sli = document.createElement('li');
 								const sa = document.createElement('a');
-								sa.href = `${base}${slug(b.book)}/#c${s.c}v${s.v}`;
+								sa.href = `${base}${slug(b)}#${s.v}`;
 								sa.textContent = `${s.v} ${s.title}`;
 								if (s === now) sa.setAttribute('aria-current', 'page');
 								sli.append(sa);
@@ -199,7 +172,7 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 						}
 						b.chapters.forEach((_, i) => {
 							const c = i + 1;
-							const href = `${base}${slug(b.book)}/#c${c}`;
+							const href = `${base}${slug(b)}#${c}`;
 							const secs = b.sections.filter((s) => s.c === c);
 							const cli = document.createElement('li');
 							const cdet = document.createElement('details');
@@ -207,7 +180,7 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 							const a = document.createElement('a');
 							a.href = href;
 							a.textContent = `${c}`;
-							if (slug(b.book) === curBook && c === curCh) {
+							if (slug(b) === curBook && c === curCh) {
 								a.setAttribute('aria-current', 'page');
 								cdet.open = true;
 							}
@@ -218,7 +191,7 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 								for (const s of secs) {
 									const sli = document.createElement('li');
 									const sa = document.createElement('a');
-									sa.href = `${href}v${s.v}`;
+									sa.href = `${href}:${s.v}`;
 									sa.textContent = s.title;
 									sli.append(sa);
 									sul.append(sli);
@@ -232,20 +205,20 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 						det.append(chs);
 					};
 					det.addEventListener('toggle', () => det.open && build());
-					if (slug(b.book) === curBook) {
+					if (slug(b) === curBook) {
 						det.open = true;
 						build();
 					}
 					li.append(det);
 					ul.append(li);
 				}
-				// The last entry: the references (the only place that links to the sources).
+				// The last entry: the references, with their total (the only place that links to the sources).
 				const ref = document.createElement('li');
 				const ra = document.createElement('a');
-				ra.href = `${base}references/`;
-				ra.textContent = 'References';
+				ra.href = `${base}references`;
+				ra.textContent = `References: ${host.dataset.total}`;
 				ra.className = 'references';
-				if (ra.pathname === location.pathname) ra.setAttribute('aria-current', 'page');
+				if (ra.pathname === location.pathname.replace(/\/$/, '')) ra.setAttribute('aria-current', 'page');
 				ref.append(ra);
 				ul.append(ref);
 				host.append(ul);
@@ -269,22 +242,8 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 		padding-left: 0.55rem;
 		margin: 0;
 	}
-	.tree > ul,
-	.book-tree > :global(ul) {
-		padding-left: 0.25rem;
-	}
-	.rel-tree label {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding: 0.1rem 0;
-		cursor: pointer;
-	}
-	.swatch {
-		width: 1rem;
-		height: 3px;
-		background: var(--c);
-		flex: none;
+	.rel-tree {
+		color: var(--sl-color-white);
 	}
 	.book-tree :global(ul),
 	.texts-tree ul {
@@ -294,8 +253,7 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 	}
 	/* Long names end in an ellipsis instead of wrapping. */
 	.tree :global(summary),
-	.tree :global(a),
-	.rel-tree label {
+	.tree :global(a) {
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -305,6 +263,11 @@ const L = lang === 'ro' ? { rel: 'Relații', hebrew: 'Biblia ebraică', new: 'No
 	}
 	.tree :global(summary > a) {
 		display: inline;
+	}
+	/* Entries without an arrow leave its room, so every level steps in by the same amount. */
+	.tree :global(li > a),
+	.tree :global(summary.leaf) {
+		padding-inline-start: 0.75rem;
 	}
 	.book-tree :global(summary),
 	.texts-tree :global(summary) {

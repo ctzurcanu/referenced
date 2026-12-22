@@ -15,21 +15,22 @@ export default defineConfig({
 			title: 'referenced',
 			logo: { src: './src/assets/rfr.svg', alt: 'referenced' },
 			favicon: '/rfr.svg',
-			head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${base.replace(/\/?$/, '/')}rfr.png` } }],
+			head: [
+				{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${base.replace(/\/?$/, '/')}rfr.png` } },
+				// GitHub Pages adds a slash to every page's address; show it without: /h-bible/genesis#1:13
+				{ tag: 'script', content: `if (location.pathname.length > ${base.replace(/\/?$/, '/').length} && location.pathname.endsWith('/')) history.replaceState(history.state, '', location.pathname.slice(0, -1) + location.search + location.hash);` },
+			],
 			customCss: ['@fontsource/roboto-condensed/400.css', '@fontsource/roboto-condensed/400-italic.css', '@fontsource/roboto-condensed/600.css', '@fontsource/roboto-condensed/700.css', '@fontsource/amiri-quran/400.css', './src/styles/custom.css'],
 			// Adds the relation-type tree, the Hebrew Bible, the New Testament and The Quran under the normal sidebar.
 			components: {
+				SiteTitle: './src/components/SiteTitle.astro',
 				Sidebar: './src/components/Sidebar.astro',
 				PageTitle: './src/components/PageTitle.astro',
+				MarkdownContent: './src/components/MarkdownContent.astro',
 				Footer: './src/components/Footer.astro',
 				ThemeSelect: './src/components/ThemeSelect.astro',
 			},
 			// Light, dark and "auto" (follows the system) are built in.
-			defaultLocale: 'root',
-			locales: {
-				root: { label: 'English', lang: 'en' },
-				ro: { label: 'Română', lang: 'ro' },
-			},
 			// No hand-made sidebar sections: the sidebar shows the relation types, the Hebrew Bible, the New Testament and The Quran.
 			sidebar: [],
 		}),

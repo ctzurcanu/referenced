@@ -1,0 +1,14 @@
+---
+/** Addresses of the former Romanian pages lead to the English ones: /ro/, /ro/docs/getting-started/, /ro/guides/getting-started/ */
+import Moved from '../../components/Moved.astro';
+
+export function getStaticPaths() {
+	const guides = ['getting-started', 'referenced-guide'];
+	return [
+		{ params: { old: undefined }, props: { to: '' } },
+		...guides.flatMap((g) => ['docs', 'guides'].map((folder) => ({ params: { old: `${folder}/${g}` }, props: { to: `docs/${g}` } }))),
+	];
+}
+---
+
+<Moved {...Astro.props} />

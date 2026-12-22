@@ -1,0 +1,132 @@
+---
+/**
+ * One entry of the relation tree, with everything under it. A parent opens and closes, and its
+ * checkbox and count stand for all the types below it; a type's checkbox shows or hides its links.
+ */
+import type { RelationTree } from '../lib/relation-tree';
+interface Props {
+	node: RelationTree;
+}
+const { node } = Astro.props;
+---
+
+{
+	node.children.length > 0 ? (
+		<details class="rel-node">
+			<summary>
+				<input type="checkbox" checked aria-label={node.label} />
+				<span class="name">{node.label}</span>
+				<span class="n">0</span>
+			</summary>
+			<ul>
+				{node.children.map((c) => (
+					<li>
+						<Astro.self node={c} />
+					</li>
+				))}
+			</ul>
+		</details>
+	) : (
+		<label class="rel-node">
+			<input type="checkbox" checked data-rel={node.id} />
+			{node.color && <span class="swatch" style={`--c:${node.color}`} />}
+			<span class="name">
+				{node.label}
+				{node.directional && node.color && ' →'}
+			</span>
+			<span class="n">0</span>
+		</label>
+	)
+}
+
+<style>
+	summary,
+	label {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.1rem 0;
+		cursor: pointer;
+	}
+	/* A type has no arrow: leave its room (arrow + gap), so every level steps in by the same amount. */
+	label {
+		padding-inline-start: 0.7rem;
+	}
+	summary {
+		list-style: none;
+		font-weight: 600;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	/* A flex summary loses its own marker. */
+	summary::before {
+		content: '';
+		flex: none;
+		width: 0;
+		border-block: 0.25rem solid transparent;
+		border-inline-start: 0.4rem solid currentColor;
+	}
+	details[open] > summary::before {
+		transform: rotate(90deg);
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding-left: 0.5rem;
+	}
+	/* Thin outline with a fine check (or a dash when only some types below are on), all in one 50% grey. */
+	input {
+		--grey: #808080;
+		appearance: none;
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 0.8rem;
+		height: 0.8rem;
+		margin: 0;
+		border: 1px solid var(--grey);
+		border-radius: 0.2rem;
+		background: none;
+		cursor: pointer;
+	}
+	input:checked::before {
+		content: '';
+		width: 0.22rem;
+		height: 0.42rem;
+		margin-top: -0.1rem;
+		border: solid var(--grey);
+		border-width: 0 1.5px 1.5px 0;
+		transform: rotate(45deg);
+	}
+	input:indeterminate::before {
+		content: '';
+		width: 0.4rem;
+		height: 0;
+		margin: 0;
+		border: solid var(--grey);
+		border-width: 1.5px 0 0;
+		transform: none;
+	}
+	input:focus-visible {
+		outline: 1px solid var(--grey);
+		outline-offset: 2px;
+	}
+	.swatch {
+		width: 0.5rem;
+		height: 3px;
+		background: var(--c);
+		flex: none;
+	}
+	.name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.n {
+		flex: none;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-xs);
+		font-weight: 400;
+	}
+</style>

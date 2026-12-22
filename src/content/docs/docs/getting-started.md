@@ -6,12 +6,12 @@ title: Getting started
 
 | What | Where |
 | --- | --- |
-| Normal doc pages | `src/content/docs/` (`ro/` for Romanian) |
+| Normal doc pages | `src/content/docs/` |
 | Bible text (downloaded) | `src/data/bible/apb.jsonl` |
 | Other short texts | `src/content/passages/<lang>/*.md` |
 | Relationship types | `src/data/relations.json` |
 | Study surfaces (columns + links) | `src/content/surfaces/*.json` |
-| Sidebar order, languages | `astro.config.mjs` |
+| Site settings | `astro.config.mjs` |
 
 ## Make a surface
 

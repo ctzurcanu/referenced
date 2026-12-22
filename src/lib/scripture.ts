@@ -9,4 +9,20 @@ const HEBREW = new Set(
 );
 
 /** Any other book is a surah. */
-export const signOf = (book: string) => (NEW.has(book) ? SIGN.new : HEBREW.has(book) ? SIGN.hebrew : SIGN.quran);
+const partOf = (book: string) => (NEW.has(book) ? 'new' : HEBREW.has(book) ? 'hebrew' : 'quran');
+export const signOf = (book: string) => SIGN[partOf(book)];
+
+// ---- Addresses: /h-bible/genesis#1:13, /new-testament/acts#7:9, /quran/12#4 (surah number, then verse) ----
+export const FOLDER = { hebrew: 'h-bible', new: 'new-testament', quran: 'quran' } as const;
+export const bookSlug = (book: string) => book.toLowerCase().replace(/\s+/g, '-');
+/** A book's page, after the site's base. A surah's chapter is its number. */
+export const bookPath = (book: string, chapter: number) => {
+	const part = partOf(book);
+	return `${FOLDER[part]}/${part === 'quran' ? chapter : bookSlug(book)}`;
+};
+/** A verse's place in its page, after the #. */
+export const verseHash = (book: string, chapter: number, verse: number) => (partOf(book) === 'quran' ? `${verse}` : `${chapter}:${verse}`);
+
+// ---- Page titles: "The Hebrew Bible - Genesis 1:13", "The Quran - Yusuf 12:4" (Starlight adds " | referenced") ----
+export const PART_NAME = { hebrew: 'The Hebrew Bible', new: 'The New Testament', quran: 'The Quran' } as const;
+export const bookTitle = (book: string, rest = '') => `${PART_NAME[partOf(book)]} - ${book}${rest}`;

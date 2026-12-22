@@ -4,10 +4,10 @@
  * on its own, with semantic links drawn between items and between marked words.
  */
 import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
-import { bookData, bookSlug, joinEn, lookup, parseRef, type EnToken } from '../lib/bible';
+import { bookData, joinEn, lookup, parseRef, type EnToken } from '../lib/bible';
 import { endOf, formatParts, formatRange, parseWhen } from '../lib/time';
 import { MARK } from '../lib/remark-marks.mjs';
-import { signOf } from '../lib/scripture';
+import { signOf, verseHash } from '../lib/scripture';
 
 interface Props {
 	/** Id of a surface in src/content/surfaces/ … */
@@ -15,7 +15,7 @@ interface Props {
 	/** … or the surface itself (e.g. built for a Bible chapter). */
 	data?: any;
 	lang?: string;
-	/** Give verses ids (#c3v12) so links can jump to them. */
+	/** Give verses ids (#3:12; #12 in The Quran) so links can jump to them. */
 	verseAnchors?: boolean;
 	/** Links to the previous / next book, shown at the ends of the first text column. */
 	nav?: { prev?: { href: string; label: string }; next?: { href: string; label: string } };
@@ -72,14 +72,15 @@ for (const m of data.marks) {
 }
 const usedMarks = new Set<string>();
 
-type Tok = { text: string; space: boolean; w?: string; maybe?: boolean };
+/** w: the group of aligned words this one belongs to, within its verse */
+type Tok = { text: string; space: boolean; w?: number; maybe?: boolean };
 type Segment = { tokens: Tok[]; mark?: string; tint?: string };
 /** Split a verse's English tokens into runs, wrapping marked words; each token carries its alignment key. */
 function segments(book: string, c: number, v: number, en: EnToken[]): Segment[] {
 	const toks: (Tok & { start: number; end: number })[] = [];
 	let pos = 0;
 	for (const [text, space, g, maybe] of en) {
-		toks.push({ text, space: !!space, maybe: !!maybe, w: g >= 0 ? `${bookSlug(book)}:${c}:${v}:${g}` : undefined, start: pos, end: pos + text.length });
+		toks.push({ text, space: !!space, maybe: !!maybe, w: g >= 0 ? g : undefined, start: pos, end: pos + text.length });
 		pos += text.length + (space ? 1 : 0);
 	}
 	const text = joinEn(en);
@@ -109,6 +110,20 @@ function segments(book: string, c: number, v: number, en: EnToken[]): Segment[] 
 	// a space after the last word of a mark belongs outside the mark
 	return out;
 }
+
+// ---- Words: a book has tens of thousands, so their markup is written by hand, as short as it can be ----
+const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const wordHtml = (tk: Tok) => (tk.w === undefined ? esc(tk.text) : `<span class=${tk.maybe ? '"w maybe"' : 'w'} data-w=${tk.w}>${esc(tk.text)}</span>`);
+/** A verse's English words; a space after the last word of a mark goes outside the mark. */
+const englishHtml = (segs: Segment[]) =>
+	segs
+		.map((s) => {
+			const last = s.tokens.length - 1;
+			const words = s.tokens.map((tk, i) => wordHtml(tk) + (tk.space && (!s.mark || i < last) ? ' ' : '')).join('');
+			return s.mark ? `<span class="node mark" data-node="${esc(s.mark)}" style="--tint:${s.tint}" tabindex="0">${words}</span>${s.tokens[last].space ? ' ' : ''}` : words;
+		})
+		.join('');
+const originalHtml = (tokens: Tok[]) => tokens.map((tk) => (tk.w === undefined ? `<span class=o>${esc(tk.text)}</span>` : wordHtml(tk)) + (tk.space ? ' ' : '')).join('') + ' ';
 
 // ---- Markdown passages (non-Bible text), by language with English fallback ----
 const passages = await getCollection('passages');
@@ -218,7 +233,7 @@ const columns = await Promise.all(
 									tokens: v.src.map(([text, grp, space]) => ({
 										text,
 										space: !!space,
-										w: grp >= 0 ? `${bookSlug(book)}:${v.chapter}:${v.verse}:${grp}` : undefined,
+										w: grp >= 0 ? grp : undefined,
 									})),
 								})),
 							),
@@ -280,6 +295,8 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 ---
 
 <section class="study-surface not-content" data-surface={JSON.stringify(clientData)}>
+	{/* Map labels and word cards use italics. A font that arrives after the text makes the browser lay out the whole book again, so ask for it first. */}
+	<script is:inline>document.fonts.load('italic 1em "Roboto Condensed"');</script>
 	<div class="columns" style={`grid-template-columns:${columns.map((c) => `minmax(0,${width(c.kind)}fr)`).join(' ')}`}>
 		{
 			columns.map((c, ci) => (
@@ -337,31 +354,13 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 												{group.map((v) => (
 													<Fragment>
 														<sup
-															data-anchor={verseAnchors ? `c${v.chapter}v${v.verse}` : undefined}
+															data-anchor={verseAnchors ? verseHash(book!, v.chapter, v.verse) : undefined}
 															data-vx={`${book}:${v.chapter}:${v.verse}`}
 															data-crumb={`${signOf(book!)} ${book} › ${v.chapter} › ${title} › ${v.verse}`}
 														>
 															{v.verse}
 														</sup>
-														{v.segments.map((s) => {
-															const words = s.tokens.map((tk, ti) => (
-																<Fragment>
-																	{tk.w ? <span class={tk.maybe ? 'w maybe' : 'w'} data-w={tk.w}>{tk.text}</span> : tk.text}
-																	{tk.space && (!s.mark || ti < s.tokens.length - 1) ? ' ' : ''}
-																</Fragment>
-															));
-															const trailing = s.mark && s.tokens[s.tokens.length - 1].space ? ' ' : '';
-															return s.mark ? (
-																<Fragment>
-																	<span class="node mark" data-node={s.mark} style={`--tint:${s.tint}`} tabindex="0">
-																		{words}
-																	</span>
-																	{trailing}
-																</Fragment>
-															) : (
-																words
-															);
-														})}
+														<Fragment set:html={englishHtml(v.segments)} />
 													</Fragment>
 												))}
 											</p>
@@ -416,12 +415,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 														<sup data-vxs={`${m.book}:${v.chapter}:${v.verse}`} data-crumb={`${signOf(m.book)} ${m.book} › ${v.chapter} › ${m.title} › ${v.verse}`}>
 															{v.verse}
 														</sup>
-														{v.tokens.map((tk) => (
-															<Fragment>
-																{tk.w ? <span class="w" data-w={tk.w}>{tk.text}</span> : <span class="o">{tk.text}</span>}
-																{tk.space ? ' ' : ''}
-															</Fragment>
-														))}{' '}
+														<Fragment set:html={originalHtml(v.tokens)} />
 													</Fragment>
 												))}
 											</p>
@@ -481,9 +475,11 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 <script>
 	import L from 'leaflet';
 	import 'leaflet/dist/leaflet.css';
-	import { HIDDEN_EVENT, readHidden } from '../lib/relation-filter';
-	import { SIGN, signOf } from '../lib/scripture';
+	import { HIDDEN_EVENT, publishCounts, readHidden } from '../lib/relation-filter';
+	import { bookPath, bookTitle, SIGN, signOf, verseHash } from '../lib/scripture';
 	import { relativeTicks, ticks as calendarTicks } from '../lib/time';
+	import { setText } from '../lib/set-text';
+	import { verseLinks } from '../lib/verse-sources';
 
 	// The header's Search box spans exactly the first visible column (left edge and width).
 	{
@@ -615,11 +611,35 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		const bodies = [...root.querySelectorAll<HTMLElement>('.col-body')];
 
 		// Hovering a word highlights the same word in the other language.
+		// data-w is the word's group within its verse; the verse's numbers (one per column) are found by its key.
+		const versesByKey = new Map<string, HTMLElement[]>();
+		for (const sup of root.querySelectorAll<HTMLElement>('[data-vx], [data-vxs]')) {
+			const k = (sup.dataset.vx ?? sup.dataset.vxs)!;
+			(versesByKey.get(k) ?? versesByKey.set(k, []).get(k)!).push(sup);
+		}
+		const isVerseNumber = (n: Node): n is HTMLElement => n instanceof HTMLElement && !!(n.dataset.vx || n.dataset.vxs);
+		/** The number of the verse that holds this node: the nearest one before it in its paragraph. */
+		const verseOf = (node: Node, p: Element) => {
+			let n: Node | null = node;
+			while (n.parentNode !== p) n = n.parentNode!;
+			while (n && !isVerseNumber(n)) n = n.previousSibling;
+			return n as HTMLElement | null;
+		};
+		function sameWords(w: HTMLElement) {
+			const p = w.closest('.verses');
+			const own = p && verseOf(w, p);
+			if (!own) return [];
+			const out: Element[] = [];
+			for (const sup of versesByKey.get((own.dataset.vx ?? own.dataset.vxs)!) ?? [])
+				for (let el = sup.nextElementSibling; el && !isVerseNumber(el); el = el.nextElementSibling)
+					for (const x of el.classList.contains('mark') ? el.children : [el]) if ((x as HTMLElement).dataset.w === w.dataset.w) out.push(x);
+			return out;
+		}
 		let lit: Element[] = [];
 		root.addEventListener('mouseover', (e) => {
 			const w = (e.target as HTMLElement).closest<HTMLElement>('.w[data-w]');
 			for (const el of lit) el.classList.remove('hl');
-			lit = w ? [...root.querySelectorAll(`.w[data-w="${CSS.escape(w.dataset.w!)}"]`)] : [];
+			lit = w ? sameWords(w) : [];
 			for (const el of lit) el.classList.add('hl');
 		});
 		// Hovering a Hebrew/Greek/Arabic word shows its meaning, root and grammar (public/lex/, loaded per book on first hover).
@@ -654,10 +674,77 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		root.addEventListener('mouseleave', () => ((tipFor = null), (tip.hidden = true)));
 		root.addEventListener('scroll', () => ((tipFor = null), (tip.hidden = true)), { capture: true, passive: true });
 
+		// Clicking a verse opens a menu of links to it on other sites (src/data/verse-sources.json).
+		const menu = document.createElement('div');
+		menu.className = 'verse-menu';
+		menu.hidden = true;
+		menu.tabIndex = -1;
+		document.body.append(menu);
+		const closeMenu = () => void (menu.hidden = true);
+		/** The number of the verse at the pointer: the nearest one before the place clicked. */
+		const verseAt = (e: MouseEvent) => {
+			const p = (e.target as HTMLElement).closest('.verses');
+			if (!p) return null;
+			let n: Node | null = e.target as Node;
+			// Spaces and punctuation between words belong to the paragraph itself.
+			if (n === p) n = document.caretPositionFromPoint?.(e.clientX, e.clientY)?.offsetNode ?? document.caretRangeFromPoint?.(e.clientX, e.clientY)?.startContainer ?? null;
+			if (!n || n === p || !p.contains(n)) return null;
+			return verseOf(n, p);
+		};
+		root.addEventListener('click', (e) => {
+			// A marked word keeps its own click (it goes to what it links to), and selecting text opens nothing.
+			if ((e.target as HTMLElement).closest('.mark, a') || !getSelection()?.isCollapsed) return;
+			// In the cross-references, the verse number itself opens the menu of its verse ("xr:Book:C:V").
+			const card = (e.target as HTMLElement).closest('.xref-node > sup')?.closest<HTMLElement>('.xref-node');
+			const sup = card ? null : verseAt(e);
+			const key = card ? card.dataset.node!.slice(3) : (sup?.dataset.vx ?? sup?.dataset.vxs);
+			if (!key) return;
+			const [book, c, v] = splitKey(key);
+			const head = document.createElement('div');
+			head.className = 'vm-head';
+			head.textContent = `${signOf(book)} ${book} ${c}:${v}`;
+			menu.replaceChildren(
+				head,
+				...verseLinks(book, c, v, document.documentElement.lang || 'en').map((l) => {
+					const a = document.createElement('a');
+					a.href = l.href;
+					a.target = '_blank';
+					a.rel = 'noopener';
+					const langs = document.createElement('small');
+					langs.textContent = l.languages;
+					a.append(l.name, langs);
+					return a;
+				}),
+			);
+			tipFor = null;
+			tip.hidden = true;
+			menu.hidden = false;
+			const left = Math.min(e.clientX, innerWidth - menu.offsetWidth - 4);
+			const top = e.clientY + 8 + menu.offsetHeight > innerHeight ? e.clientY - menu.offsetHeight - 8 : e.clientY + 8;
+			menu.style.left = `${Math.max(4, left)}px`;
+			menu.style.top = `${Math.max(4, top)}px`;
+			menu.focus({ preventScroll: true });
+		});
+		menu.addEventListener('click', (e) => (e.target as HTMLElement).closest('a') && closeMenu());
+		document.addEventListener('pointerdown', (e) => !menu.contains(e.target as Node) && closeMenu());
+		document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu());
+		root.addEventListener('scroll', closeMenu, { capture: true, passive: true });
+		window.addEventListener('resize', closeMenu);
+
 		let hidden = readHidden();
 		let jumped = false;
 		let hashTimer = 0;
 		let hashNext = '';
+		/** The page's title names the verse in the address: "The Hebrew Bible - Genesis 1:13 | referenced". */
+		const siteName = document.title.slice(document.title.lastIndexOf(' | '));
+		let named = '';
+		const nameVerse = (el: HTMLElement) => {
+			const key = el.dataset.vx!;
+			if (key === named) return;
+			named = key;
+			const [book, c, v] = splitKey(key);
+			document.title = bookTitle(book, ` ${c}:${v}`) + siteName;
+		};
 		let active: string | null = null;
 		let frame = 0;
 		const schedule = () => {
@@ -860,23 +947,25 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 					art.className = 'node text-node xref-node';
 					art.dataset.node = `xr:${k}`;
 					art.dataset.crumb = `${signOf(book)} ${book} › ${c} › ${v}`;
+					// The verse number stands beside the list of its references, not in it.
+					const num = document.createElement('sup');
+					num.textContent = `${c}:${v}`;
 					const list = document.createElement('ul');
 					for (const [tb, tc, tv, zc, zv, why, text, folder = 'bible'] of refs) {
 						const li = document.createElement('li');
 						const a = document.createElement('a');
-						a.href = `${BASE}${folder}/${bookSlugOf(tb)}/#c${tc}v${tv}`;
+						a.href = `${BASE}${bookPath(tb, tc)}#${verseHash(tb, tc, tv)}`;
 						// From The Bible, a surah's name alone would not say which book it is in.
 						const label = folder === 'quran' && !onQuran ? 'Quran' : tb;
 						a.textContent = `${folder === 'quran' ? SIGN.quran : signOf(tb)} ${label} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
-						a.title = `${label === tb ? '' : `${tb} ${tc}:${tv}. `}${typeof why === 'number' ? `${why} votes on OpenBible.info` : why}`;
+						// A number is OpenBible.info's vote count: used to choose the references, not shown.
+						const about = `${label === tb ? '' : `${tb} ${tc}:${tv}. `}${typeof why === 'number' ? '' : why}`.trim();
+						if (about) a.title = about;
 						li.title = text;
 						li.append(a, ' ', text);
 						list.append(li);
 					}
-					const num = document.createElement('sup');
-					num.textContent = `${c}:${v}`;
-					list.firstElementChild!.prepend(num, ' ');
-					art.append(list);
+					art.append(num, list);
 					frag.append(art);
 					const from = `xv:${k}`;
 					const textBody = sup.closest<HTMLElement>('.col-body')!;
@@ -1027,6 +1116,13 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		// Where each anchored element sits inside its column's content (cleared when the layout changes).
 		const offCache = new Map<HTMLElement, [number, number]>();
 		const invalidateCrumbs = () => (crumbCache.clear(), offCache.clear());
+		// How far each column is scrolled and how tall it is, read once per pass over the links.
+		const views = new Map<HTMLElement, { top: number; height: number }>();
+		const viewOf = (body: HTMLElement) => {
+			let v = views.get(body);
+			if (!v) views.set(body, (v = { top: body.scrollTop, height: body.clientHeight }));
+			return v;
+		};
 		/** False only when the anchor is surely outside its column's visible area (with some slack). */
 		function maybeVisible(a: Anchor, slack = 40) {
 			if (!a.el || !a.body) return true;
@@ -1037,8 +1133,8 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 				o = [r.top - b.top + a.body.scrollTop, r.bottom - b.top + a.body.scrollTop];
 				offCache.set(a.el, o);
 			}
-			const top = a.body.scrollTop;
-			return o[1] >= top - slack && o[0] <= top + a.body.clientHeight + slack;
+			const { top, height } = viewOf(a.body);
+			return o[1] >= top - slack && o[0] <= top + height + slack;
 		}
 		/** First and last fully visible crumb elements of a column body. */
 		function visibleRange(body: HTMLElement): [Pos, Pos] | undefined {
@@ -1082,10 +1178,13 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		};
 		function counts() {
 			const textCol = colEls.find((el) => el.dataset.key === 'text');
-			if (!counted.length || !textCol || textCol.classList.contains('closed')) return;
+			if (!textCol || textCol.classList.contains('closed')) return;
 			const tc = Number(textCol.dataset.col);
 			const seen = new Map<number, Set<string>>(counted.map((el) => [Number(el.dataset.col), new Set()]));
 			const n = new Map<number, number>(counted.map((el) => [Number(el.dataset.col), 0]));
+			// The same per relation type, for the sidebar tree. Links inside the text column count one by one.
+			const byType = new Map<string, number>();
+			const seenOfType = new Set<string | Link>();
 			for (const l of data.links) {
 				for (const [x, y] of [
 					[l.from, l.to],
@@ -1094,18 +1193,25 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 					const A = anchors.get(x);
 					if (!A || A.col !== tc) continue;
 					const B = anchors.get(y);
-					const set = B && seen.get(B.col);
-					if (!B || !set || set.has(y) || !strictlyVisible(A)) continue;
+					if (!B || !strictlyVisible(A)) continue;
+					const key = B.col === tc ? l : `${l.type}|${y}`;
+					if (!seenOfType.has(key)) {
+						seenOfType.add(key);
+						byType.set(l.type, (byType.get(l.type) ?? 0) + weightOf(y, B));
+					}
+					const set = seen.get(B.col);
+					if (!set || set.has(y)) continue;
 					set.add(y);
 					n.set(B.col, n.get(B.col)! + weightOf(y, B));
 				}
 			}
+			publishCounts(root, byType);
 			for (const el of counted) {
 				const v = String(n.get(Number(el.dataset.col)) ?? 0);
 				const c = el.querySelector<HTMLElement>('.cnt')!;
 				if (c.textContent !== v) {
-					c.textContent = v;
-					el.querySelector<HTMLElement>('.col-tab')!.textContent = `${el.dataset.title} · ${v}`;
+					setText(c, v);
+					setText(el.querySelector<HTMLElement>('.col-tab')!, `${el.dataset.title} · ${v}`);
 				}
 			}
 		}
@@ -1116,7 +1222,8 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			const o = offCache.get(a.el);
 			if (!o) return true;
 			const mid = (o[0] + o[1]) / 2;
-			return mid >= a.body.scrollTop && mid <= a.body.scrollTop + a.body.clientHeight;
+			const { top, height } = viewOf(a.body);
+			return mid >= top && mid <= top + height;
 		}
 
 		/** First and last fully visible items of a sideways column, left to right. */
@@ -1176,16 +1283,23 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 				texts.push([col.querySelector<HTMLElement>('.crumb-bottom .ct')!, r ? (prefix ? r[1].el.dataset.crumb! : crumb(r[1])) : '']);
 			}
 			const chapters = visibleChapters();
-			for (const [el, text] of texts) if (el.textContent !== text) el.textContent = text;
+			for (const [el, text] of texts) setText(el, text);
 			counts();
 			followAcross();
 			// The address follows the first verse shown in the leading text column, so a reload or bookmark returns here.
-			const lead = bodies[0] && visibleRange(bodies[0])?.[0].el.dataset.anchor;
-			if (jumped && lead && lead !== hashNext && location.hash !== `#${lead}`) {
+			const leadEl = bodies[0] && visibleRange(bodies[0])?.[0].el;
+			const lead = leadEl?.dataset.anchor;
+			if (jumped && lead && location.hash === `#${lead}`) {
+				// Back at the verse the address already names: drop a change still waiting.
+				clearTimeout(hashTimer);
+				hashNext = '';
+				nameVerse(leadEl!);
+			} else if (jumped && lead && lead !== hashNext) {
 				hashNext = lead;
 				clearTimeout(hashTimer);
 				hashTimer = setTimeout(() => {
 					history.replaceState(history.state, '', `#${lead}`);
+					nameVerse(leadEl!);
 					hashNext = '';
 				}, 250);
 			}
@@ -1193,18 +1307,18 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			if (!closedCols.has(Number(root.querySelector<HTMLElement>('.column-text')?.dataset.col))) for (const u of mapUpdaters) u(chapters);
 		}
 
-		// A verse link (#v12): scroll its column so the verse is near the top; the others follow.
+		// A verse link (#3:12) or chapter link (#3): scroll its column so the verse is near the top; the others follow.
 		const jump = () => {
-			let id = decodeURIComponent(location.hash.slice(1));
-			if (/^c\d+$/.test(id)) id += 'v1';
+			const id = decodeURIComponent(location.hash.slice(1));
 			const target =
 				(id ? root.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(id)}"]`) : null) ??
-				(/^c\d+v\d+$/.test(id) ? root.querySelector<HTMLElement>(`[data-anchor^="${id.replace(/v\d+$/, 'v')}"]`) : null);
+				(/^\d+(:\d+)?$/.test(id) ? root.querySelector<HTMLElement>(`[data-anchor^="${id.split(':')[0]}:"]`) : null);
 			const body = target?.closest<HTMLElement>('.col-body');
 			if (!target || !body) return;
 			body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - 16;
 			root.querySelectorAll('.target').forEach((e) => e.classList.remove('target'));
 			target.classList.add('target');
+			nameVerse(target);
 		};
 		setTimeout(() => {
 			jump();
@@ -1260,6 +1374,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		 * - otherwise scroll by the same amount `lc` just scrolled, so items arrive with their links.
 		 */
 		function followOne(lc: number, moved: Map<number, number>): number[] {
+			views.clear();
 			const lead = bodies.find((b) => colOf(b) === lc)!;
 			const view = lead.getBoundingClientRect();
 			const mid = view.top + view.height / 2;
@@ -1534,47 +1649,76 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		}
 
 		let litBefore: Anchor[] = [];
+		// Each link keeps its line while it is on screen: a redraw changes only what moved.
+		type Line = { path: SVGPathElement; d: string; cls: string };
+		let lines = new Map<Link, Line>();
+		const defs = markers();
+		svg.replaceChildren(defs);
+		let viewBox = '';
 		function draw() {
 			const crowded = data.links.length > 200;
+			views.clear();
 			crumbs();
 			const box = root.getBoundingClientRect();
-			svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+			// A highlighted verse number is wider: measure without it.
 			for (const a of litBefore) a.highlight(false);
 			// Read every position first, then touch the DOM once: interleaving would re-layout the page per link.
-			const out: SVGPathElement[] = [];
+			const next: [Link, string, string][] = [];
 			const lit: Anchor[] = [];
+			const boxes = new Map<Anchor, ReturnType<typeof clamp>>();
+			const boxOf = (a: Anchor) => boxes.get(a) ?? boxes.set(a, clamp(a, box)).get(a)!;
 
 			for (const link of data.links) {
 				if (hidden.has(link.type)) continue;
-				const rel = data.relations[link.type];
 				const A = anchors.get(link.from);
 				const B = anchors.get(link.to);
 				if (!A || !B || A.hidden?.() || B.hidden?.() || closedCols.has(A.col) || closedCols.has(B.col)) continue;
-				if (!maybeVisible(A) && !maybeVisible(B)) continue;
-				const a = clamp(A, box);
-				const b = clamp(B, box);
+				const seeA = maybeVisible(A);
+				const seeB = maybeVisible(B);
 				// On big surfaces (whole books) draw only links whose two ends are on screen.
+				if (crowded ? !seeA || !seeB : !seeA && !seeB) continue;
+				const a = boxOf(A);
+				const b = boxOf(B);
 				if (a.off && b.off) continue;
 				if (crowded && (a.off || b.off)) continue;
 				const touches = active !== null && (link.from === active || link.to === active);
 				if (touches) lit.push(A, B);
-				const path = document.createElementNS(SVG, 'path');
-				path.setAttribute(
-					'd',
+				next.push([
+					link,
 					link.from === link.to ? loop(a.r) : sideways.has(A.col) || sideways.has(B.col) ? down(a.r, b.r) : curve(a.r, b.r, A.col, B.col),
-				);
-				path.setAttribute('stroke', rel.color);
-				const cls = [active === null ? '' : touches ? 'on' : 'dim', a.off || b.off ? 'off' : ''].join(' ').trim();
-				if (cls) path.setAttribute('class', cls);
-				if (rel.directional) path.setAttribute('marker-end', `url(#arrow-${link.type})`);
-				const title = document.createElementNS(SVG, 'title');
-				title.textContent = rel.label + (link.note ? ` — ${link.note}` : '');
-				path.append(title);
-				out.push(path);
+					[touches ? 'on' : '', a.off || b.off ? 'off' : ''].join(' ').trim(),
+				]);
 			}
-			svg.replaceChildren(markers(), ...out);
+
+			const vb = `0 0 ${box.width} ${box.height}`;
+			if (vb !== viewBox) svg.setAttribute('viewBox', (viewBox = vb));
+			const kept = new Map<Link, Line>();
+			for (const [link] of next) if (lines.has(link)) kept.set(link, lines.get(link)!);
+			for (const [link, line] of lines) if (!kept.has(link)) line.path.remove();
+			let last: Element = defs;
+			for (const [link, d, cls] of next) {
+				let line = kept.get(link);
+				if (!line) kept.set(link, (line = { path: newLine(link), d: '', cls: '' }));
+				if (line.d !== d) line.path.setAttribute('d', (line.d = d));
+				if (line.cls !== cls) line.path.setAttribute('class', (line.cls = cls));
+				// The same order as the links, so lines cross over each other the same way.
+				if (last.nextSibling !== line.path) last.after(line.path);
+				last = line.path;
+			}
+			lines = kept;
 			for (const a of lit) a.highlight(true);
 			litBefore = lit;
+		}
+
+		function newLine(link: Link) {
+			const rel = data.relations[link.type];
+			const path = document.createElementNS(SVG, 'path');
+			path.setAttribute('stroke', rel.color);
+			if (rel.directional) path.setAttribute('marker-end', `url(#arrow-${link.type})`);
+			const title = document.createElementNS(SVG, 'title');
+			title.textContent = rel.label + (link.note ? ` — ${link.note}` : '');
+			path.append(title);
+			return path;
 		}
 
 		function markers() {
@@ -1659,6 +1803,18 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 </script>
 
 <style>
+	/* The page around a surface. These styles load only where a surface is, so no :has(): the browser would check it at every change. */
+	:global(:root:root) {
+		/* Full page width and height. */
+		--sl-content-width: 100%;
+		--sl-content-pad-x: 0.75rem;
+		/* The surface fills the window exactly: only its columns scroll, never the page. */
+		--sl-main-pad: 0;
+	}
+	:global(:root:root .content-panel) {
+		padding-block: 0;
+		border-top: 0;
+	}
 	.study-surface {
 		position: relative;
 		height: calc(100dvh - var(--sl-nav-height) - 0.5rem);
@@ -1700,7 +1856,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	.column.horizontal .col-body {
 		overflow: auto;
 	}
-	.column.horizontal .col-body:has(> .tl-group) {
+	.column-time.horizontal .col-body {
 		display: flex;
 		align-items: flex-start;
 		gap: 1rem;
@@ -1900,7 +2056,8 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		right: 0.25rem;
 		margin: 0;
 	}
-	.node {
+	.node,
+	.verses :global(.mark) {
 		transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 	}
 	.text-node {
@@ -1928,21 +2085,25 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		margin: 0 0 0.4rem;
 	}
 	/* Aligned words: hovering one highlights its counterpart in the other language. */
-	.w {
+	.verses :global(.w) {
 		border-radius: 0.3em;
 		transition: background-color 0.1s;
 	}
-	.original .w,
-	.original .o {
+	.original :global(.w),
+	.original :global(.o) {
 		cursor: help;
 	}
 	/* Cards are built on the page, so their styles must be global. */
 	.column-xref :global(.xref-node) {
+		display: flex;
+		gap: 0.2rem;
 		border: 1px solid var(--sl-color-gray-5);
 		border-radius: 0.5rem;
 		background: var(--sl-color-bg);
 		padding: 0.15rem 0.4rem;
 		margin: 0 0.25rem 0.25rem 0;
+		font-size: 0.78rem;
+		line-height: 1.3;
 	}
 	.column-xref .col-content.aligned > :global(.xref-node) {
 		position: absolute;
@@ -1955,14 +2116,20 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		box-shadow: 0 0 0 2px color-mix(in srgb, #0c8599 30%, transparent);
 	}
 	.column-xref :global(.xref-node sup) {
+		flex: none;
+		line-height: 1.4;
 		color: var(--sl-color-gray-3);
+		cursor: pointer;
+	}
+	.column-xref :global(.xref-node sup:hover) {
+		color: var(--sl-color-white);
 	}
 	.column-xref :global(.xref-node ul) {
+		flex: 1;
+		min-width: 0;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: 0.78rem;
-		line-height: 1.3;
 	}
 	.column-xref :global(.xref-node li) {
 		margin: 0;
@@ -1971,10 +2138,61 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		-webkit-line-clamp: 1;
 		overflow: hidden;
 	}
+	/* A clamped line has no marker of its own. */
+	.column-xref :global(.xref-node li) {
+		position: relative;
+		padding-inline-start: 0.4rem;
+	}
+	.column-xref :global(.xref-node li)::before {
+		content: '•';
+		position: absolute;
+		inset-inline-start: 0;
+		color: var(--sl-color-gray-3);
+	}
 	.column-xref :global(.xref-node a) {
 		font-weight: 600;
 		text-decoration: none;
 		color: #0c8599;
+	}
+	.verses {
+		cursor: pointer;
+	}
+	:global(.verse-menu) {
+		position: fixed;
+		z-index: 1001;
+		max-width: calc(100vw - 8px);
+		max-height: calc(100dvh - 8px);
+		overflow: auto;
+		padding: 0.2rem 0;
+		border-radius: 0.4rem;
+		background: var(--sl-color-bg);
+		border: 1px solid var(--sl-color-gray-5);
+		box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+		font-size: 0.85rem;
+		line-height: 1.25;
+		outline: none;
+	}
+	:global(.verse-menu .vm-head) {
+		padding: 0.1rem 0.55rem 0.2rem;
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+	:global(.verse-menu a) {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.15rem 0.55rem;
+		color: var(--sl-color-text);
+		text-decoration: none;
+	}
+	:global(.verse-menu a:hover),
+	:global(.verse-menu a:focus-visible) {
+		background: var(--sl-color-gray-6);
+		color: var(--sl-color-white);
+		outline: none;
+	}
+	:global(.verse-menu small) {
+		color: var(--sl-color-gray-3);
 	}
 	:global(.lex-tip) {
 		position: fixed;
@@ -2019,12 +2237,12 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		color: var(--sl-color-gray-2);
 		font-size: 0.92em;
 	}
-	.w.hl {
+	.verses :global(.w.hl) {
 		background: color-mix(in srgb, var(--sl-color-accent) 28%, transparent);
 		box-shadow: 0 0 0 0.12em color-mix(in srgb, var(--sl-color-accent) 28%, transparent);
 	}
 	/* A match the computer was not sure of: an outline instead of a filled highlight. */
-	.w.maybe.hl {
+	.verses :global(.w.maybe.hl) {
 		background: none;
 		box-shadow: none;
 		outline: 1px dashed var(--sl-color-accent);
@@ -2095,7 +2313,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		color: var(--sl-color-gray-3);
 		margin-top: 0.2rem;
 	}
-	/* Marks written in Markdown (`[words]{#id}`) are rendered outside this component's scope. */
+	/* A marked run of words: rounded, tinted with its relation colour. Words and marks are written as plain HTML, so their styles must be global. */
 	.text-node :global(.mark) {
 		background: color-mix(in srgb, var(--tint, var(--sl-color-accent)) 18%, transparent);
 		border-radius: 0.4em;
@@ -2108,21 +2326,6 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	.text-node :global(.mark:focus-visible) {
 		background: color-mix(in srgb, var(--tint, var(--sl-color-accent)) 35%, transparent);
 		outline: 2px solid var(--tint, var(--sl-color-accent));
-		outline-offset: 0;
-	}
-	/* A marked run of words: rounded, tinted with its relation colour. */
-	.mark {
-		background: color-mix(in srgb, var(--tint) 18%, transparent);
-		border-radius: 0.4em;
-		padding: 0.05em 0.3em;
-		box-decoration-break: clone;
-		-webkit-box-decoration-break: clone;
-		cursor: default;
-	}
-	.mark.active,
-	.mark:focus-visible {
-		background: color-mix(in srgb, var(--tint) 35%, transparent);
-		outline: 2px solid var(--tint);
 		outline-offset: 0;
 	}
 	.text-node sup.target {
@@ -2244,21 +2447,17 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	}
 	svg.links :global(path[stroke]) {
 		fill: none;
-		stroke-width: 1.75;
+		stroke-width: 1;
 		opacity: 0.7;
 		pointer-events: stroke;
-		transition: opacity 0.15s;
 	}
 	svg.links :global(path.off) {
 		stroke-dasharray: 4 4;
 		opacity: 0.18;
 	}
 	svg.links :global(path.on) {
-		stroke-width: 3;
+		stroke-width: 2;
 		opacity: 1;
-	}
-	svg.links :global(path.dim) {
-		opacity: 0.08;
 	}
 	@media (max-width: 50rem) {
 		.study-surface {

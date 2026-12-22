@@ -1,8 +1,10 @@
 ---
-/** Page title, except on study surfaces (the home page and /study/...), which use the whole page for their columns. */
+/** Page title, except on study surfaces (the home page, the books and the other texts), which use the whole page for their columns. */
 import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { getCollection } from 'astro:content';
 const id = Astro.locals.starlightRoute.entry.id;
-const isStudy = /^(ro\/?)?(index)?$/.test(id) || (/^(ro\/)?(study|bible|quran|texts)\//.test(id) && !/references\/?$/.test(id));
+const surfaces = (await getCollection('surfaces')).map((s) => `docs/${s.id}`);
+const isStudy = /^(index)?$/.test(id) || (/^(h-bible|new-testament|quran)\//.test(id) && !/\/references$/.test(id)) || surfaces.includes(id);
 ---
 
 {isStudy ? <h1 class="sr-only" id="_top">{Astro.locals.starlightRoute.entry.data.title}</h1> : <Default />}
