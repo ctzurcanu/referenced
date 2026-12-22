@@ -552,6 +552,9 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	const GENERAL = 'cross-reference';
 	/** Per verse, the verses of The Bible that refer to it: [book, chapter, verse, sources, then the passage they point to when it is a range (chapter, verse, end chapter, end verse)] */
 	type XrefBackFile = Record<string, ([string, number, number, string] | [string, number, number, string, number, number, number, number])[]>;
+	/** Per relationship, per verse of this book: [place of a Greek word, how (2: the same form in the other passage, 1: another form, 0: not known which word), then the word there]; made by scripts/build-backlinks.py */
+	type SharedFile = Record<string, Record<string, [number, 0 | 1 | 2, ...number[]][]>>;
+	const SHARED_KEY = 'rfr:shared-words';
 	const SOURCES = new Map(referenceSources.map((s) => [s.key, s.name]));
 	const sourceNames = (keys: string) => [...keys].map((k) => SOURCES.get(k)).join('; ');
 	/** A card with no references of its own names this many verses that refer to it; the others open with a button. */
@@ -658,6 +661,60 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			lit = w ? sameWords(w) : [];
 			for (const el of lit) el.classList.add('hl');
 		});
+		// Pointing at a parallel of The New Testament marks the words it shares with the other passage, in both languages.
+		// Following it marks them there too, until something else is pointed at.
+		let shared: Element[] = [];
+		let sharedFor: string | undefined;
+		async function showShared(link?: string) {
+			if (link === sharedFor) return;
+			sharedFor = link;
+			const clear = () => shared.splice(0).forEach((el) => el.classList.remove('same', 'near'));
+			if (!link) return clear();
+			const passages = link.split('>').map((p) => p.slice(0, p.lastIndexOf(' ')));
+			const books = [...new Set(passages)].filter((b) => root.querySelector(`[data-vxs^="${b}:"]`));
+			const files = await Promise.all(books.map((b) => fetchJson<SharedFile>(`lex:xref-words/${bookSlugOf(b)}`, `xref-words/${bookSlugOf(b)}.json`)));
+			if (sharedFor !== link) return;
+			clear();
+			books.forEach((b, i) => {
+				for (const [verse, words] of Object.entries(files[i]?.[link] ?? {})) {
+					const sup = versesByKey.get(`${b}:${verse}`)?.find((x) => x.dataset.vxs);
+					const tokens: HTMLElement[] = [];
+					for (let el = sup?.nextElementSibling; el && !isVerseNumber(el); el = el.nextElementSibling) if (isTok(el)) tokens.push(el);
+					// The surest last: an English word may stand for two Greek ones.
+					for (const [n, how] of [...words].sort((x, y) => x[1] - y[1])) {
+						const word = tokens[n];
+						if (!word) continue;
+						for (const el of word.dataset.w === undefined ? [word] : sameWords(word)) {
+							el.classList.toggle('same', how === 2);
+							el.classList.toggle('near', how !== 2);
+							shared.push(el);
+						}
+					}
+				}
+			});
+		}
+		const parallelAt = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('a[data-shared]')?.dataset.shared;
+		let followed = false;
+		for (const type of ['mouseover', 'focusin'])
+			root.addEventListener(type, (e) => {
+				const link = parallelAt(e);
+				if (!link && followed) return;
+				followed = false;
+				showShared(link);
+			});
+		root.addEventListener('click', (e) => {
+			const link = parallelAt(e);
+			followed = !!link;
+			if (!link) return void showShared();
+			try {
+				sessionStorage.setItem(SHARED_KEY, link);
+			} catch {}
+		});
+		try {
+			const link = sessionStorage.getItem(SHARED_KEY);
+			sessionStorage.removeItem(SHARED_KEY);
+			if (link && location.hash) (followed = true), showShared(link);
+		} catch {}
 		// Hovering a Hebrew/Greek/Arabic word shows its meaning, root and grammar (public/lex/, loaded per book on first hover).
 		const tip = document.createElement('div');
 		tip.className = 'lex-tip';
@@ -1026,7 +1083,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 					// Parallels between The Quran and The Bible that a card shows, with their text and again in short; the rest open with its button.
 					const betweenShown = onQuran ? 3 : usual - 1;
 					const texts: { li: HTMLElement; type: string; says: string; a: HTMLElement }[] = [];
-					for (const [tb, tc, tv, zc, zv, from, text = '', kind, , flags = 0, note] of refs) {
+					for (const [tb, tc, tv, zc, zv, from, text = '', kind, id, flags = 0, note] of refs) {
 						const type = kind || GENERAL;
 						const rel = data.relations[type];
 						const says = (flags & REVERSE && rel.inverse) || rel.label;
@@ -1037,13 +1094,14 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 						const label = toQuran && !onQuran ? 'Quran' : tb;
 						a.textContent = `${signOf(tb)} ${label} ${tc}:${tv}${zc !== tc ? `–${zc}:${zv}` : zv !== tv ? `–${zv}` : ''}`;
 						a.title = `${label === tb ? '' : `${tb} ${tc}:${tv}. `}${type === GENERAL ? '' : `${says}. `}${note ? `${note}. ` : ''}Source: ${sourceNames(from)}`;
+						if (id && note?.includes(' in the same form, ')) a.dataset.shared = id;
 						// The signs ☪ and ✡ or ✝ already tell what a parallel between The Quran and The Bible is. The first few are always shown.
 						const between = toQuran !== onQuran;
 						const named = between || type === GENERAL ? '' : says;
 						if (flags & COMPACT) {
 							if (text) a.title += `\n${text}`;
 							// The parallels of a section that began earlier are the same at all its verses; so are those of a whole psalm.
-							const again = flags & BEGAN && (type === 'parallel' || (between && usual === 2));
+							const again = flags & BEGAN && (type === 'parallel' || type === 'wording' || (between && usual === 2));
 							if (again) put(kept, type, between ? rel.label : named, a);
 							else put(short, type, named, a);
 							continue;
@@ -2410,6 +2468,14 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	.verses :global(.w.hl) {
 		background: color-mix(in srgb, var(--sl-color-accent) 28%, transparent);
 		box-shadow: 0 0 0 0.12em color-mix(in srgb, var(--sl-color-accent) 28%, transparent);
+	}
+	/* Words that two passages share: the same form filled, another form underlined. */
+	.verses :global(:is(.w, .o).same) {
+		background: color-mix(in srgb, #7048e8 26%, transparent);
+	}
+	.verses :global(:is(.w, .o).near) {
+		text-decoration: underline dotted #7048e8 2px;
+		text-underline-offset: 0.25em;
 	}
 	/* A match the computer was not sure of: an outline instead of a filled highlight. */
 	.verses :global(.w.maybe.hl) {

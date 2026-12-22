@@ -3,7 +3,7 @@ Two scholarly collections of parallels, written to src/data/references/ in the f
   corpus-coranicum.json   The Quran > The Bible: the passages of The Bible that Corpus Coranicum sets beside passages of The Quran
   ubs.json                inside The Bible: the Paratext parallel passages of the United Bible Societies
      "links": [[from, to, type, note]]; "confirms": the same, but only to be added as a source to a link that exists already
-Afterwards run scripts/build-backlinks.py.
+Afterwards run scripts/build-parallel-words.py and scripts/build-backlinks.py.
 
 Usage: python3 -I scripts/build-parallels.py <folder with the downloads below> (credits and licences: src/data/reference-sources.json)
   corpus-coranicum-intertexts.json   a list of the "data" of https://corpuscoranicum.org/api/data/intertexts/<id>, for every id listed at .../api/data/intertexts   CC BY 4.0
@@ -81,8 +81,8 @@ for group in ET.parse(os.path.join(src, 'ubs-parallels.xml')).getroot():
             quote = (x[0][0] in new) != (y[0][0] in new)
             # The New Testament quotes; the collection does not tell quotations from allusions.
             p, q = sorted((x, y), key=lambda r: ((r[0][0] not in new) if quote else names.index(r[0][0]), r[0][1:]))
-            # The marks tell which words have a match in the group; only in a group of two is that the other passage.
-            note = f'{round(100 * min(p[1], q[1]))}% of the words match in {"Greek" if p[0][0] in new else "Hebrew"}' if len(items) == 2 and not quote else ''
+            # The marks tell which words have a match in the group; only in a group of two is that the other passage. For the New Testament: scripts/build-parallel-words.py
+            note = f'{round(100 * min(p[1], q[1]))}% of the words match in Hebrew' if len(items) == 2 and not quote and p[0][0] not in new else ''
             key = show(p[0]), show(q[0])
             if key not in pairs or len(items) < pairs[key][0]: pairs[key] = (len(items), 'alludes' if quote else 'parallel', note)
 rows = lambda small: [[a, b, kind, note] for (a, b), (n, kind, note) in pairs.items() if (n <= GROUP) == small]

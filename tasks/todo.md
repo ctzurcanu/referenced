@@ -119,3 +119,12 @@ On the matched verses the model agrees for 90.1% of 7,453 words. No openly licen
 - [x] /docs/p46-galatians, made by `scripts/build-manuscript.py` from the IGNTP transcription: 139 verses, each joined to its verse; 111 words that differ from the SBLGNT in bold, and the words it lacks
 - [ ] Decide on more manuscripts after she has seen it
 - [x] Published 2026-12-22
+
+# Words that parallels of the New Testament share
+
+- [x] The word marks of the UBS database laid on the SBLGNT and joined word to word (`scripts/build-parallel-words.py`, `src/data/references/ubs-words.json`, `public/xref-words/`)
+- [x] "Similar wording" in the New Testament: 331 pairs that UBS alone lists as parallel and of which at least half of the words, and five, are the same in both; pairs that headings or Eusebius call parallel stay parallel passages, with their words marked too
+- [x] Pointing at such a reference marks its words in Greek and English; following it marks them in the other passage
+- [x] Fixed in `scripts/build-backlinks.py`: two outlines that took each other in both vanished (6 quotations are back)
+- [ ] The same rule for the Hebrew Bible: its 772 pairs called parallel by UBS were similar wording before
+- [x] Published 2026-12-22
