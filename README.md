@@ -51,6 +51,7 @@ npm run build    # static site in dist/
 - Docs pages: `src/content/docs/`. Site settings: `astro.config.mjs`.
 - Linked study surfaces: `src/content/surfaces/*.json` (columns + typed links), texts in `src/content/passages/<lang>/`, relation types in `src/data/relations.json`. Bible text items use references like `"ref": "Acts 13:1-4"`. Sample: `/docs/first-missionary-journey`.
 - The Quran: one page per surah at `/quran/<number>`, a verse at `/quran/<number>#<verse>`. Names, headings, places, events and Bible parallels are edited in `src/data/quran.json`; then `scripts/build-quran.py` (sources listed at its top) rebuilds the data files. The built files are kept in the repository. A parallel that covers several Bible verses is listed at each of them with one id and counts once (`scripts/build-backlinks.py`).
+- Calendars: `src/data/calendars/*.json`, one file per calendar, with rules for its year, its months and the days that come back (Easter, weekdays, moon, sun). The rule language is described at the top of `src/lib/calendar-rules.ts` and in the Guide. Check: `node scripts/test-calendars.ts`.
 - GitHub Pages: every push to `main` runs `.github/workflows/deploy.yml`, which downloads the Bible text, builds and deploys. In the repo settings, set Pages source to "GitHub Actions".
 
 ## data credits

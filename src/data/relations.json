@@ -17,5 +17,6 @@
 	{ "id": "spatial", "label": { "en": "Spatial", "ro": "Spațial" } },
 	{ "id": "located-at", "parent": "spatial", "label": { "en": "located at", "ro": "localizat la" }, "color": "#1c7ed6", "directional": true },
 	{ "id": "temporal", "label": { "en": "Temporal", "ro": "Temporal" } },
-	{ "id": "happened-during", "parent": "temporal", "label": { "en": "happened during", "ro": "s-a petrecut în" }, "color": "#2f9e44", "directional": true }
+	{ "id": "happened-during", "parent": "temporal", "label": { "en": "happened during", "ro": "s-a petrecut în" }, "color": "#2f9e44", "directional": true },
+	{ "id": "commemorated-on", "parent": "temporal", "label": { "en": "commemorated on", "ro": "comemorat în" }, "color": "#e03131", "directional": true }
 ]

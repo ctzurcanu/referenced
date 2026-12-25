@@ -1,0 +1,269 @@
+{
+	"id": "hebrew",
+	"title": "Hebrew calendar",
+	"evening": true,
+	"start": "elapsed + (elapsed(y + 1) - elapsed = 356 ? 2 : elapsed - elapsed(y - 1) = 382 ? 1 : 0) - 1373427",
+	"months": [
+		{ "name": "Tishri", "days": 30 },
+		{ "name": "Heshvan", "days": "length mod 10 = 5 ? 30 : 29" },
+		{ "name": "Kislev", "days": "length mod 10 = 3 ? 29 : 30" },
+		{ "name": "Tevet", "days": 29 },
+		{ "name": "Shevat", "days": 30 },
+		{ "name": "Adar I", "days": 30, "when": "leap" },
+		{ "name": "Adar", "days": 29 },
+		{ "name": "Nisan", "days": 30 },
+		{ "name": "Iyar", "days": 29 },
+		{ "name": "Sivan", "days": 30 },
+		{ "name": "Tammuz", "days": 29 },
+		{ "name": "Av", "days": 30 },
+		{ "name": "Elul", "days": 29 }
+	],
+	"define": {
+		"leap": "(7 * y + 1) mod 19 < 7",
+		"length": "start(y + 1) - start",
+		"moons": "floor((235 * y - 234) / 19)",
+		"molad": "29 * moons + floor((12084 + 13753 * moons) / 25920)",
+		"elapsed": "3 * (molad + 1) mod 7 < 3 ? molad + 1 : molad"
+	},
+	"days": [
+		{
+			"id": "passover",
+			"name": "Passover",
+			"on": "14 Nisan",
+			"note": "The lamb at twilight; the Seder that evening.",
+			"passages": [
+				["Exodus 12:6", "the fourteenth day of the month"],
+				["Exodus 12:14", "a memorial"],
+				["Exodus 34:25", "the Passover Feast"],
+				["Leviticus 23:5", "the fourteenth day of the first month"],
+				["Numbers 9:5", "the fourteenth day of the first month"],
+				["Numbers 28:16", "The fourteenth day of the first month"],
+				["Deuteronomy 16:1", "celebrate the Passover"],
+				["Joshua 5:10", "the fourteenth day of the month"],
+				["2 Kings 23:21", "Keep the Passover"],
+				["2 Chronicles 35:1", "the fourteenth day of the first month"],
+				["Ezra 6:19", "the fourteenth day of the first month"],
+				["Ezekiel 45:21", "the fourteenth day of the first month"],
+				["Matthew 26:2", "the Passover"],
+				["Mark 14:1", "the Passover"],
+				["Luke 2:41", "the Feast of the Passover"],
+				["Luke 22:7", "the Passover lamb"],
+				["John 2:13", "Jewish Passover"],
+				["John 6:4", "the Passover"],
+				["John 11:55", "Jewish Passover"],
+				["John 13:1", "the Passover Feast"],
+				["1 Corinthians 5:7", "our Passover lamb"],
+				["Hebrews 11:28", "the Passover"]
+			]
+		},
+		{
+			"id": "unleavened-bread",
+			"name": "Unleavened Bread",
+			"on": "15 Nisan",
+			"days": 7,
+			"passages": [
+				["Exodus 12:18", "eat unleavened bread"],
+				["Exodus 23:15", "the Feast of Unleavened Bread"],
+				["Exodus 34:18", "the Feast of Unleavened Bread"],
+				["Leviticus 23:6", "the fifteenth day of the same month"],
+				["Numbers 28:17", "the fifteenth day of this month"],
+				["Ezra 6:22", "the Feast of Unleavened Bread"],
+				["Matthew 26:17", "the Feast of Unleavened Bread"],
+				["Mark 14:12", "the Feast of Unleavened Bread"],
+				["Luke 22:1", "the Feast of Unleavened Bread"],
+				["Acts 12:3", "the Feast of Unleavened Bread"],
+				["Acts 20:6", "the Feast of Unleavened Bread"],
+				["1 Corinthians 5:8", "unleavened bread"]
+			]
+		},
+		{
+			"id": "sheaf",
+			"name": "First sheaf (Omer)",
+			"on": "16 Nisan",
+			"note": "The day after the first day of the feast, as the rabbis read “the day after the Sabbath”; fifty days are counted from it.",
+			"passages": [
+				["Leviticus 23:11", "wave the sheaf"]
+			]
+		},
+		{
+			"id": "second-passover",
+			"name": "Second Passover",
+			"on": "14 Iyar",
+			"passages": [
+				["Numbers 9:11", "the fourteenth day of the second month"],
+				["2 Chronicles 30:15", "the fourteenth day of the second month"]
+			]
+		},
+		{
+			"id": "weeks",
+			"name": "Feast of Weeks (Shavuot)",
+			"on": "16 Nisan + 49",
+			"note": "The fiftieth day of the count.",
+			"passages": [
+				["Exodus 23:16", "the Feast of Harvest"],
+				["Exodus 34:22", "the Feast of Weeks"],
+				["Leviticus 23:16", "count off fifty days"],
+				["Numbers 28:26", "the Feast of Weeks"],
+				["Deuteronomy 16:10", "the Feast of Weeks"],
+				["Acts 20:16", "the day of Pentecost"],
+				["1 Corinthians 16:8", "Pentecost"]
+			]
+		},
+		{
+			"id": "fourth-month",
+			"name": "Fast of the fourth month",
+			"kind": "fast",
+			"on": "17 Tammuz",
+			"observed": "weekday(day) = Saturday ? day + 1 : day",
+			"note": "The walls of Jerusalem breached: on the 9th in Jeremiah, kept on the 17th.",
+			"passages": [
+				["2 Kings 25:4", "the city was breached"],
+				["Jeremiah 39:2", "the city was breached"],
+				["Jeremiah 52:7", "the city was breached"],
+				["Zechariah 8:19", "the fourth"]
+			]
+		},
+		{
+			"id": "ninth-of-av",
+			"name": "Ninth of Av",
+			"kind": "fast",
+			"on": "9 Av",
+			"observed": "weekday(day) = Saturday ? day + 1 : day",
+			"note": "The Temple burned: on the 7th in Kings, the 10th in Jeremiah, kept on the 9th.",
+			"passages": [
+				["2 Kings 25:9", "burned down the house of the LORD"],
+				["Jeremiah 52:13", "burned down the house of the LORD"],
+				["Zechariah 7:3", "weep and fast in the fifth month"],
+				["Zechariah 7:5", "the fifth"],
+				["Zechariah 8:19", "the fifth"]
+			]
+		},
+		{
+			"id": "trumpets",
+			"name": "Trumpets (Rosh Hashanah)",
+			"on": "1 Tishri",
+			"days": 2,
+			"passages": [
+				["Leviticus 23:24", "the first day of the seventh month"],
+				["Numbers 29:1", "the first day of the seventh month"],
+				["Nehemiah 8:2", "the first day of the seventh month"]
+			]
+		},
+		{
+			"id": "gedaliah",
+			"name": "Fast of Gedaliah",
+			"kind": "fast",
+			"on": "3 Tishri",
+			"observed": "weekday(day) = Saturday ? day + 1 : day",
+			"passages": [
+				["2 Kings 25:25", "struck down and killed Gedaliah"],
+				["Jeremiah 41:2", "struck down Gedaliah"],
+				["Zechariah 7:5", "seventh months"],
+				["Zechariah 8:19", "the seventh"]
+			]
+		},
+		{
+			"id": "atonement",
+			"name": "Day of Atonement (Yom Kippur)",
+			"kind": "fast",
+			"on": "10 Tishri",
+			"passages": [
+				["Leviticus 16:29", "the tenth day of the seventh month"],
+				["Leviticus 23:27", "the Day of Atonement"],
+				["Leviticus 25:9", "the Day of Atonement"],
+				["Numbers 29:7", "the tenth day of this seventh month"],
+				["Acts 27:9", "the Fast"],
+				["Hebrews 9:7", "once a year"]
+			]
+		},
+		{
+			"id": "tabernacles",
+			"name": "Tabernacles (Sukkot)",
+			"on": "15 Tishri",
+			"days": 7,
+			"passages": [
+				["Exodus 23:16", "the Feast of Ingathering"],
+				["Exodus 34:22", "the Feast of Ingathering"],
+				["Leviticus 23:34", "the Feast of Tabernacles"],
+				["Numbers 29:12", "the fifteenth day of the seventh month"],
+				["Deuteronomy 16:13", "the Feast of Tabernacles"],
+				["1 Kings 8:2", "the feast in the seventh month"],
+				["Ezra 3:4", "the Feast of Tabernacles"],
+				["Nehemiah 8:14", "the feast of the seventh month"],
+				["Ezekiel 45:25", "the fifteenth day of the seventh month"],
+				["Zechariah 14:16", "the Feast of Tabernacles"],
+				["John 7:2", "Feast of Tabernacles"]
+			]
+		},
+		{
+			"id": "eighth-day",
+			"name": "Eighth Day (Shemini Atzeret)",
+			"on": "22 Tishri",
+			"passages": [
+				["Leviticus 23:36", "On the eighth day"],
+				["Numbers 29:35", "On the eighth day"],
+				["2 Chronicles 7:9", "On the eighth day"],
+				["Nehemiah 8:18", "on the eighth day"]
+			]
+		},
+		{
+			"id": "dedication",
+			"name": "Dedication (Hanukkah)",
+			"on": "25 Kislev",
+			"days": 8,
+			"passages": [
+				["John 10:22", "the Feast of Dedication"]
+			]
+		},
+		{
+			"id": "tenth-of-tevet",
+			"name": "Tenth of Tevet",
+			"kind": "fast",
+			"on": "10 Tevet",
+			"note": "The siege of Jerusalem began. Zechariah 8:19 names the fast by its month.",
+			"passages": [
+				["2 Kings 25:1", "the tenth day of the tenth month"],
+				["Jeremiah 39:1", "the tenth month"],
+				["Jeremiah 52:4", "the tenth day of the tenth month"],
+				["Ezekiel 24:2", "this very day"],
+				["Zechariah 8:19", "the tenth months"]
+			]
+		},
+		{
+			"id": "trees",
+			"name": "New Year of Trees (Tu BiShvat)",
+			"on": "15 Shevat"
+		},
+		{
+			"id": "fast-of-esther",
+			"name": "Fast of Esther",
+			"kind": "fast",
+			"on": "13 Adar",
+			"observed": "weekday(day) = Saturday ? day - 2 : day",
+			"passages": [
+				["Esther 4:16", "fast for me"],
+				["Esther 9:31", "fasting and lamentation"]
+			]
+		},
+		{
+			"id": "purim",
+			"name": "Purim",
+			"on": "14 Adar",
+			"note": "In a leap year, in the second Adar.",
+			"passages": [
+				["Esther 9:17", "the fourteenth"],
+				["Esther 9:19", "the fourteenth day of the month of Adar"],
+				["Esther 9:21", "an annual celebration"],
+				["Esther 9:26", "Purim"]
+			]
+		},
+		{
+			"id": "shushan-purim",
+			"name": "Purim of Susa",
+			"on": "15 Adar",
+			"passages": [
+				["Esther 9:18", "the fifteenth day"]
+			]
+		}
+	]
+}

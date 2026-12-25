@@ -1,0 +1,157 @@
+{
+	"id": "islamic",
+	"title": "Hijri calendar",
+	"note": "Calculated; a sighting of the moon can move a day by one.",
+	"evening": true,
+	"approximate": true,
+	"start": "354 * (y - 1) + floor((3 + 11 * y) / 30) + 227015",
+	"months": [
+		{ "name": "Muharram", "days": 30 },
+		{ "name": "Safar", "days": 29 },
+		{ "name": "Rabi I", "days": 30 },
+		{ "name": "Rabi II", "days": 29 },
+		{ "name": "Jumada I", "days": 30 },
+		{ "name": "Jumada II", "days": 29 },
+		{ "name": "Rajab", "days": 30 },
+		{ "name": "Shaban", "days": 29 },
+		{ "name": "Ramadan", "days": 30 },
+		{ "name": "Shawwal", "days": 29 },
+		{ "name": "Dhu al-Qada", "days": 30 },
+		{ "name": "Dhu al-Hijja", "days": "leap ? 30 : 29" }
+	],
+	"define": {
+		"leap": "(14 + 11 * y) mod 30 < 11"
+	},
+	"days": [
+		{
+			"id": "new-year",
+			"name": "New year of the Hijra",
+			"on": "1 Muharram",
+			"note": "Years are counted from the emigration to Medina, which this verse recalls.",
+			"passages": [
+				["At-Tawbah 9:40", "the second of two in the cave"]
+			]
+		},
+		{
+			"id": "ashura",
+			"name": "Ashura",
+			"kind": "remembrance",
+			"on": "10 Muharram",
+			"note": "By tradition the day Moses was saved from Pharaoh. For Shia Muslims, the death of Husayn at Karbala.",
+			"passages": [
+				["Al-Baqarah 2:50", "We saved you"],
+				["Yunus 10:90", "We delivered"],
+				["Ta-Ha 20:78", "the sea overwhelmed them"],
+				["Ash-Shuara 26:63", "it parted"]
+			]
+		},
+		{
+			"id": "birth-of-the-prophet",
+			"name": "Birth of the Prophet",
+			"on": "12 Rabi I"
+		},
+		{
+			"id": "night-journey",
+			"name": "Night Journey",
+			"on": "27 Rajab",
+			"note": "The date is a tradition.",
+			"passages": [
+				["Al-Isra 17:1", "journeyed His servant by night"],
+				["An-Najm 53:14", "the Lotus Tree"]
+			]
+		},
+		{
+			"id": "ramadan",
+			"name": "Ramadan",
+			"kind": "fast",
+			"on": "1 Ramadan",
+			"days": 30,
+			"passages": [
+				["Al-Baqarah 2:183", "Fasting is prescribed for you"],
+				["Al-Baqarah 2:185", "Ramadan is the month"]
+			]
+		},
+		{
+			"id": "badr",
+			"name": "Battle of Badr",
+			"kind": "remembrance",
+			"on": "17 Ramadan",
+			"passages": [
+				["Al-Imran 3:123", "victory at Badr"],
+				["Al-Anfal 8:41", "the day when the two armies met"]
+			]
+		},
+		{
+			"id": "conquest-of-mecca",
+			"name": "Conquest of Mecca",
+			"kind": "remembrance",
+			"on": "20 Ramadan",
+			"passages": [
+				["An-Nasr 110:1", "God’s victory, and conquest"]
+			]
+		},
+		{
+			"id": "night-of-decree",
+			"name": "Night of Decree",
+			"on": "27 Ramadan",
+			"note": "Sought in the last ten nights, most often kept on this one.",
+			"passages": [
+				["Ad-Dukhan 44:3", "a Blessed Night"],
+				["Al-Qadr 97:1", "the Night of Decree"],
+				["Al-Qadr 97:3", "The Night of Decree"]
+			]
+		},
+		{
+			"id": "eid-al-fitr",
+			"name": "Eid al-Fitr",
+			"on": "1 Shawwal",
+			"note": "The end of the fast.",
+			"passages": [
+				["Al-Baqarah 2:185", "complete the number, and celebrate God"]
+			]
+		},
+		{
+			"id": "hajj",
+			"name": "Hajj",
+			"on": "8 Dhu al-Hijja",
+			"days": 6,
+			"passages": [
+				["Al-Baqarah 2:196", "carry out the Hajj"],
+				["Al-Baqarah 2:197", "The Hajj is during specific months"],
+				["Al-Imran 3:97", "Pilgrimage to the House"],
+				["Al-Hajj 22:27", "announce the pilgrimage"]
+			]
+		},
+		{
+			"id": "arafah",
+			"name": "Day of Arafah",
+			"on": "9 Dhu al-Hijja",
+			"note": "By tradition 5:3 was revealed on this day.",
+			"passages": [
+				["Al-Baqarah 2:198", "When you disperse"],
+				["Al-Maidah 5:3", "Today I have perfected your religion for you"]
+			]
+		},
+		{
+			"id": "eid-al-adha",
+			"name": "Eid al-Adha",
+			"on": "10 Dhu al-Hijja",
+			"note": "The feast of the sacrifice of Abraham.",
+			"passages": [
+				["At-Tawbah 9:3", "the day of the Greater Pilgrimage"],
+				["Al-Hajj 22:36", "the animal offerings"],
+				["As-Saffat 37:107", "a great sacrifice"],
+				["Al-Kawthar 108:2", "pray to your Lord and sacrifice"]
+			]
+		},
+		{
+			"id": "days-of-tashriq",
+			"name": "Days of Tashriq",
+			"on": "11 Dhu al-Hijja",
+			"days": 3,
+			"passages": [
+				["Al-Baqarah 2:203", "the designated days"]
+			]
+		}
+	]
+}

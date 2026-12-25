@@ -24,6 +24,11 @@
 	"image-manuscripts-and-photos": [
 		{ "surface": "p52", "note": "Photos of both sides, with boxes around the letters that survive. Zoom with − and +." }
 	],
+	"calendar": [
+		{ "ref": "Exodus 12:14", "note": "“A memorial”, joined to Passover on 14 Nisan." },
+		{ "ref": "Acts 2:1", "note": "Pentecost, a day that moves with Easter." },
+		{ "ref": "Al-Baqarah 2:185", "note": "The month of Ramadan." }
+	],
 	"map": [
 		{ "ref": "Acts 13:4", "note": "Seleucia and Cyprus on the real map." },
 		{ "ref": "Genesis 2:14", "note": "The rivers of Eden on the mythic map." }

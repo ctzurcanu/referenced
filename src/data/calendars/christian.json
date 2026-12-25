@@ -1,0 +1,277 @@
+{
+	"id": "christian",
+	"title": "Gregorian calendar",
+	"note": "With the days of the Western churches. Orthodox dates are given where the two differ by rule.",
+	"start": "365 * (y - 1) + floor((y - 1) / 4) - floor((y - 1) / 100) + floor((y - 1) / 400) + 1",
+	"months": [
+		{ "name": "January", "short": "Jan", "days": 31 },
+		{ "name": "February", "short": "Feb", "days": "leap ? 29 : 28" },
+		{ "name": "March", "short": "Mar", "days": 31 },
+		{ "name": "April", "short": "Apr", "days": 30 },
+		{ "name": "May", "short": "May", "days": 31 },
+		{ "name": "June", "short": "Jun", "days": 30 },
+		{ "name": "July", "short": "Jul", "days": 31 },
+		{ "name": "August", "short": "Aug", "days": 31 },
+		{ "name": "September", "short": "Sept", "days": 30 },
+		{ "name": "October", "short": "Oct", "days": 31 },
+		{ "name": "November", "short": "Nov", "days": 30 },
+		{ "name": "December", "short": "Dec", "days": 31 }
+	],
+	"define": {
+		"leap": "y mod 4 = 0 and (y mod 100 != 0 or y mod 400 = 0)",
+		"century": "floor(y / 100) + 1",
+		"epact": "(14 + 11 * (y mod 19) - floor(3 * century / 4) + floor((5 + 8 * century) / 25)) mod 30",
+		"paschalMoon": "19 April - (epact = 0 or (epact = 1 and y mod 19 > 10) ? epact + 1 : epact)",
+		"easter": "nth(1, Sunday, paschalMoon + 1)",
+		"orthodoxMoon": "next(\"julian\", \"19 April\", 1 January) - (14 + 11 * (y mod 19)) mod 30",
+		"orthodoxEaster": "nth(1, Sunday, orthodoxMoon + 1)"
+	},
+	"days": [
+		{
+			"id": "ash-wednesday",
+			"name": "Ash Wednesday",
+			"kind": "fast",
+			"on": "easter - 46",
+			"note": "Lent begins: forty days before Easter, not counting Sundays."
+		},
+		{
+			"id": "lazarus",
+			"name": "Lazarus Saturday",
+			"on": "orthodoxEaster - 8",
+			"note": "Kept in the Orthodox churches.",
+			"passages": [
+				["John 11:43", "Lazarus, come out!"]
+			]
+		},
+		{
+			"id": "palm-sunday",
+			"name": "Palm Sunday",
+			"on": "easter - 7",
+			"also": [
+				{ "name": "Orthodox", "on": "orthodoxEaster - 7" }
+			],
+			"passages": [
+				["Matthew 21:8", "cut branches from the trees"],
+				["Mark 11:8", "spread branches"],
+				["Luke 19:36", "spread their cloaks on the road"],
+				["John 12:13", "palm branches"]
+			]
+		},
+		{
+			"id": "maundy-thursday",
+			"name": "Maundy Thursday",
+			"on": "easter - 3",
+			"also": [
+				{ "name": "Orthodox", "on": "orthodoxEaster - 3" }
+			],
+			"passages": [
+				["Matthew 26:26", "this is My body"],
+				["Mark 14:22", "this is My body"],
+				["Luke 22:19", "do this in remembrance of Me"],
+				["John 13:34", "A new commandment"],
+				["1 Corinthians 11:23", "the night He was betrayed"]
+			]
+		},
+		{
+			"id": "good-friday",
+			"name": "Good Friday",
+			"kind": "fast",
+			"on": "easter - 2",
+			"also": [
+				{ "name": "Orthodox", "on": "orthodoxEaster - 2" }
+			],
+			"passages": [
+				["Matthew 27:35", "crucified Him"],
+				["Mark 15:24", "crucified Him"],
+				["Luke 23:33", "crucified Him"],
+				["John 19:18", "crucified Him"]
+			]
+		},
+		{
+			"id": "easter",
+			"name": "Easter",
+			"on": "easter",
+			"also": [
+				{ "name": "Orthodox", "on": "orthodoxEaster" }
+			],
+			"note": "The Sunday after the first full moon of spring, by the church's tables.",
+			"passages": [
+				["Matthew 28:6", "He has risen"],
+				["Mark 16:6", "He has risen"],
+				["Luke 24:6", "He has risen"],
+				["John 20:1", "the first day of the week"],
+				["1 Corinthians 15:4", "raised on the third day"]
+			]
+		},
+		{
+			"id": "thomas",
+			"name": "Thomas Sunday",
+			"on": "easter + 7",
+			"also": [
+				{ "name": "Orthodox", "on": "orthodoxEaster + 7" }
+			],
+			"passages": [
+				["John 20:26", "Eight days later"]
+			]
+		},
+		{
+			"id": "ascension",
+			"name": "Ascension",
+			"on": "easter + 39",
+			"also": [
+				{ "name": "Orthodox", "on": "orthodoxEaster + 39" }
+			],
+			"note": "The fortieth day of Easter (Acts 1:3).",
+			"passages": [
+				["Mark 16:19", "taken up into heaven"],
+				["Luke 24:51", "carried up into heaven"],
+				["Acts 1:9", "He was taken up"]
+			]
+		},
+		{
+			"id": "pentecost",
+			"name": "Pentecost",
+			"on": "easter + 49",
+			"also": [
+				{ "name": "Orthodox", "on": "orthodoxEaster + 49" }
+			],
+			"note": "The fiftieth day of Easter.",
+			"passages": [
+				["Acts 2:1", "the day of Pentecost"]
+			]
+		},
+		{
+			"id": "trinity",
+			"name": "Trinity Sunday",
+			"on": "easter + 56"
+		},
+		{
+			"id": "advent",
+			"name": "Advent Sunday",
+			"on": "nth(-4, Sunday, 25 December)",
+			"note": "The fourth Sunday before Christmas: the church year begins."
+		},
+		{
+			"id": "circumcision",
+			"name": "Naming of Jesus",
+			"on": "1 January",
+			"note": "The eighth day of Christmas.",
+			"passages": [
+				["Luke 2:21", "He was named Jesus"]
+			]
+		},
+		{
+			"id": "epiphany",
+			"name": "Epiphany",
+			"on": "6 January",
+			"note": "In the West the visit of the Magi, in the East the baptism of Jesus.",
+			"passages": [
+				["Matthew 2:11", "worshiped Him"],
+				["Matthew 3:16", "Jesus was baptized"],
+				["Mark 1:9", "was baptized"],
+				["Luke 3:21", "Jesus was baptized too"]
+			]
+		},
+		{
+			"id": "conversion-of-paul",
+			"name": "Conversion of Paul",
+			"kind": "remembrance",
+			"on": "25 January",
+			"passages": [
+				["Acts 9:3", "a light from heaven"],
+				["Acts 22:6", "a bright light from heaven"],
+				["Acts 26:13", "a light from heaven"]
+			]
+		},
+		{
+			"id": "presentation",
+			"name": "Presentation (Candlemas)",
+			"on": "2 February",
+			"note": "Forty days from Christmas, after Leviticus 12.",
+			"passages": [
+				["Luke 2:22", "present Him to the Lord"]
+			]
+		},
+		{
+			"id": "annunciation",
+			"name": "Annunciation",
+			"on": "25 March",
+			"note": "Nine months before Christmas.",
+			"passages": [
+				["Luke 1:31", "you will conceive"]
+			]
+		},
+		{
+			"id": "visitation",
+			"name": "Visitation",
+			"on": "31 May",
+			"passages": [
+				["Luke 1:40", "greeted Elizabeth"]
+			]
+		},
+		{
+			"id": "birth-of-john",
+			"name": "Birth of John the Baptist",
+			"on": "24 June",
+			"passages": [
+				["Luke 1:57", "gave birth to a son"]
+			]
+		},
+		{
+			"id": "transfiguration",
+			"name": "Transfiguration",
+			"on": "6 August",
+			"passages": [
+				["Matthew 17:2", "transfigured"],
+				["Mark 9:2", "transfigured"],
+				["Luke 9:29", "the appearance of His face changed"]
+			]
+		},
+		{
+			"id": "beheading-of-john",
+			"name": "Beheading of John the Baptist",
+			"kind": "remembrance",
+			"on": "29 August",
+			"passages": [
+				["Matthew 14:10", "have John beheaded"],
+				["Mark 6:27", "beheaded him"]
+			]
+		},
+		{
+			"id": "all-saints",
+			"name": "All Saints",
+			"kind": "remembrance",
+			"on": "1 November"
+		},
+		{
+			"id": "christmas",
+			"name": "Christmas",
+			"on": "25 December",
+			"also": [
+				{ "name": "Orthodox, old calendar", "on": "next(\"julian\", \"25 December\", 1 January)" }
+			],
+			"passages": [
+				["Matthew 1:25", "gave birth to a Son"],
+				["Luke 2:7", "gave birth to her firstborn"]
+			]
+		},
+		{
+			"id": "stephen",
+			"name": "Saint Stephen",
+			"kind": "remembrance",
+			"on": "26 December",
+			"passages": [
+				["Acts 7:59", "they were stoning him"]
+			]
+		},
+		{
+			"id": "innocents",
+			"name": "Holy Innocents",
+			"kind": "remembrance",
+			"on": "28 December",
+			"passages": [
+				["Matthew 2:16", "put to death all the boys"]
+			]
+		}
+	]
+}

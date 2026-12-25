@@ -40,6 +40,7 @@ The other files in `scripts/` (`build-aligned.py`, `build-lex.py`, `build-xref.p
 | Bible text, alignment, chapter data | `src/data/bible/`, `src/data/aligned/`, `src/data/chapter-meta/` |
 | Normal doc pages, like this one | `src/content/docs/` |
 | Examples beside this Guide, by section | `src/data/guide-examples.json` |
+| Calendars and their days | `src/data/calendars/*.json` |
 | Schema of every column kind | `src/content.config.ts` |
 
 ## A study surface
@@ -139,6 +140,63 @@ One point makes a marker, several points make a line. `center` and `zoom` are op
 ```
 
 `start` and `end` take `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, then optionally `Thh`, `Thh:mm`, `Thh:mm:ss`. Negative years are BC. Without `end`, an item lasts the period its `start` names. `"scale": "relative"` with a `unit` counts plain numbers instead (Day 1, Year 130). `groups` stacks several timelines, each with its own scale.
+
+### calendar
+
+The days that come back every year, on the sheet of a year: the months on the left, the seven days of the week beside them. Words that tell of such a day are linked to its date.
+
+```json
+{ "kind": "calendar", "id": "cal", "title": "Calendar",
+  "calendars": ["christian"],
+  "items": [{ "id": "harvest", "name": "Harvest festival", "calendar": "christian", "on": "nth(4, Sunday, September)" }] }
+```
+
+`calendars` shows whole calendars from `src/data/calendars/` (`christian`: the Gregorian calendar with the Christian days, `hebrew`, and `islamic`: the Hijri calendar); their days have ids such as `christian.easter`. `items` adds days of the surface's own. Link to either with the type `commemorated-on`.
+
+A day is highlighted while a passage that tells of it is on screen, and pointing at the words or at the day highlights both. The → button in the column's header turns the arrows on and off.
+
+The list at the top of the column names the calendars it can show; each has its own months and years, and all the days stand in it at their dates. This year comes first; choose any other beside the list. Point at a coloured date for its details, or click it to keep them open and follow their links.
+
+## Calendar rules
+
+A calendar is one file in `src/data/calendars/`. It says when its year starts, how long its months are, and which days come back, all in short rules. The dates of every year are worked out from them. This is a whole calendar, the Persian one, whose year starts at the March equinox in Tehran:
+
+```json
+{ "id": "persian", "title": "Persian calendar",
+  "start": "sun(0, 226886 + floor(365.2422 * (y - 1)), 15.5)",
+  "months": [
+    { "name": "Farvardin", "days": 31 }, { "name": "Ordibehesht", "days": 31 }, { "name": "Khordad", "days": 31 },
+    { "name": "Tir", "days": 31 }, { "name": "Mordad", "days": 31 }, { "name": "Shahrivar", "days": 31 },
+    { "name": "Mehr", "days": 30 }, { "name": "Aban", "days": 30 }, { "name": "Azar", "days": 30 },
+    { "name": "Dey", "days": 30 }, { "name": "Bahman", "days": 30 },
+    { "name": "Esfand", "days": "start(y + 1) - start - 336" }
+  ],
+  "days": [{ "id": "nowruz", "name": "Nowruz", "on": "1 Farvardin" }] }
+```
+
+What a rule can say (`y` is the year; days are counted in whole numbers from 1 January of the year 1):
+
+| Rule | Meaning |
+| --- | --- |
+| `25 December` | a date of this calendar; a month alone is its first day |
+| `easter + 49` | a name from the calendar's `define`, and days after it |
+| `start(y + 1) - start` | the same name for another year |
+| `nth(4, Thursday, November)` | the 4th Thursday on or after a day |
+| `nth(-4, Sunday, 25 December)` | the 4th Sunday before a day |
+| `next("julian", "25 December", 1 January)` | the first such day of another calendar, on or after a day |
+| `moon(0, 1 March, 8)` | the first new moon on or after a day, at UTC+8 (`0.5`: full moon) |
+| `sun(90, 1 June)` | the day the sun reaches 90°, the June solstice (`0`: March equinox) |
+| `weekday(day) = Saturday ? day + 1 : day` | a condition |
+
+Also `+ - * / mod`, `= != < <= > >=`, `and or not`, `floor`, `min`, `max`.
+
+- `define`: names for longer rules. In `christian.json`, `easter` is `nth(1, Sunday, paschalMoon + 1)`, and the days from Ash Wednesday to Trinity Sunday are counted from it.
+- `months`: `days` is a number or a rule; `when` is a rule for a month that only some years have. `short` is a shorter name for the sheet.
+- `days`: each has an `id`, a `name` and `on`, its rule. Optional: `kind`, which gives its colour (`feast`, `fast` or `remembrance`; `feast` when left out), `days` (how long it lasts), `observed` (the day it is kept, when that is another; `day` is the day of `on`), `also` (the same day by another reckoning), `note`, and `passages`: `["Exodus 12:14", "a memorial"]` links those words to the day on the page of that book.
+- `evening`: `true` when a day begins at sunset the evening before.
+- `approximate`: `true` when the true date can be a day off, as when the moon must be seen.
+
+A rule with a mistake fails the build and is named in the message. `node scripts/test-calendars.ts` (Node.js 22.18 or later) checks the calendars against known dates.
 
 ## Marks: linking words, not just boxes
 

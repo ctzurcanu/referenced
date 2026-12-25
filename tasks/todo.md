@@ -128,3 +128,12 @@ On the matched verses the model agrees for 90.1% of 7,453 words. No openly licen
 - [x] Fixed in `scripts/build-backlinks.py`: two outlines that took each other in both vanished (6 quotations are back)
 - [ ] The same rule for the Hebrew Bible: its 772 pairs called parallel by UBS were similar wording before
 - [x] Published 2026-12-22
+
+# Calendar column
+
+- [x] Column kind `calendar`: words that tell of a day that comes back are linked to it, by arrow and by highlight (the → button turns the arrows off)
+- [x] Calendars are JSON files of rules (`src/data/calendars/`, `src/lib/calendar-rules.ts`): Christian, Hebrew, Islamic; Julian for the Orthodox dates
+- [x] Checked: every day of 1900–2099 against the standard calendars, Easter West and East, sun and moon (`scripts/test-calendars.ts`)
+- [x] Any of the calendars, by name, as the sheet of a year: its own months on the left, seven weekday columns, colours by kind of day (holy day, fast, remembrance), details in a tooltip that a click keeps open
+- [ ] Loredana to look over the list of days and passages
+- [x] Published 2026-12-25

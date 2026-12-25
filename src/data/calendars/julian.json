@@ -1,0 +1,22 @@
+{
+	"id": "julian",
+	"title": "Julian calendar",
+	"start": "365 * (y - 1) + floor((y - 1) / 4) - 1",
+	"months": [
+		{ "name": "January", "short": "Jan", "days": 31 },
+		{ "name": "February", "short": "Feb", "days": "leap ? 29 : 28" },
+		{ "name": "March", "short": "Mar", "days": 31 },
+		{ "name": "April", "short": "Apr", "days": 30 },
+		{ "name": "May", "short": "May", "days": 31 },
+		{ "name": "June", "short": "Jun", "days": 30 },
+		{ "name": "July", "short": "Jul", "days": 31 },
+		{ "name": "August", "short": "Aug", "days": 31 },
+		{ "name": "September", "short": "Sept", "days": 30 },
+		{ "name": "October", "short": "Oct", "days": 31 },
+		{ "name": "November", "short": "Nov", "days": 30 },
+		{ "name": "December", "short": "Dec", "days": 31 }
+	],
+	"define": {
+		"leap": "y mod 4 = 0"
+	}
+}

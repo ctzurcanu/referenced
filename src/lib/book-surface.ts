@@ -1,11 +1,12 @@
 /**
  * Builds a study surface for one Bible book: English (BSB) by section, the original
  * (Hebrew for the OT, Greek for the NT), a map of the places it names and a timeline of
- * its events (Theographic). Genesis 1–11 get a mythical map and time counted from creation.
+ * its events (Theographic), and the calendars in which days it tells of come back every year. Genesis 1–11 get a mythical map and time counted from creation.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { bookData, bookSlug, lookup } from './bible';
+import { bookData, bookSlug, lookup, parseRef } from './bible';
+import { calendarDefs, dayId } from './calendars';
 import { signOf } from './scripture';
 import mythic from '../data/mythic.json';
 
@@ -175,6 +176,23 @@ export function bookSurface(book: string, chapterSizes: number[], sections: Sect
 		else if (g.items.length) groups.push(g);
 	});
 
+	// ---- Calendar: the days that recall a passage of this book (src/data/calendars/); a calendar that has one is shown whole ----
+	const calendars: { id: string; n: number }[] = [];
+	for (const def of calendarDefs) {
+		let n = 0;
+		for (const day of def.days ?? [])
+			for (const [ref, words] of day.passages ?? []) {
+				const r = parseRef(ref);
+				if (r?.book !== book) continue;
+				const { chapter: c, from: v } = r.ranges[0];
+				if (!text.get(key(c, v))?.includes(words)) throw new Error(`Calendar "${def.id}", day "${day.id}": "${words}" not found in ${ref}`);
+				anchor(c, v, [words], dayId(def.id, day.id), 'commemorated-on');
+				n++;
+			}
+		if (n) calendars.push({ id: def.id, n });
+	}
+	calendars.sort((a, b) => b.n - a.n);
+
 	const columns: unknown[] = [
 		{ kind: 'text', id: 'en', title: book, items: items.map(({ id, ref, title }) => ({ id, ref, title })) },
 		{
@@ -197,5 +215,6 @@ export function bookSurface(book: string, chapterSizes: number[], sections: Sect
 		});
 	if (groups.length)
 		columns.push({ kind: 'time', id: 'time', title: { en: 'Timeline', ro: 'Cronologie' }, scale: 'calendar', items: [], groups });
+	if (calendars.length) columns.push({ kind: 'calendar', id: 'calendar', title: 'Calendar', calendars: calendars.map((c) => c.id), items: [] });
 	return { title: book, columns, marks, links };
 }

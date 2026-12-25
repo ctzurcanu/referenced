@@ -122,6 +122,31 @@ const xrefColumn = z.object({
 	items: z.array(z.never()).default([]),
 });
 
+/** Years without a number: the days that come back, by the rules in src/data/calendars/ (see src/lib/calendar-rules.ts). */
+const calendarColumn = z.object({
+	kind: z.literal('calendar'),
+	id: z.string(),
+	title: localized,
+	// Shown with all their days, whose ids are "<calendar>.<day>", e.g. "christian.easter".
+	calendars: z.array(z.string()).default([]),
+	// Days of this surface's own.
+	items: z
+		.array(
+			z.object({
+				id: z.string(),
+				name: z.string(),
+				kind: z.enum(['feast', 'fast', 'remembrance']).optional(),
+				calendar: z.string(),
+				on: z.string(),
+				days: z.number().int().positive().optional(),
+				observed: z.string().optional(),
+				also: z.array(z.object({ name: z.string(), on: z.string() })).optional(),
+				note: z.string().optional(),
+			}),
+		)
+		.default([]),
+});
+
 export const collections = {
 	docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
 
@@ -152,7 +177,7 @@ export const collections = {
 		loader: glob({ pattern: '**/*.{json,md}', base: './src/content/surfaces' }),
 		schema: z.object({
 			title: localized,
-			columns: z.array(z.discriminatedUnion('kind', [textColumn, originalColumn, xrefColumn, imageColumn, mapColumn, timeColumn])).min(1),
+			columns: z.array(z.discriminatedUnion('kind', [textColumn, originalColumn, xrefColumn, imageColumn, mapColumn, timeColumn, calendarColumn])).min(1),
 			// Word-level anchors: a run of one or more words inside a verse, e.g.
 			// { "id": "m-psalm", "ref": "Acts 13:33", "text": "the second psalm" }.
 			marks: z
