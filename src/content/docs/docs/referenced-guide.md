@@ -157,6 +157,24 @@ A day is highlighted while a passage that tells of it is on screen, and pointing
 
 The list at the top of the column names the calendars it can show; each has its own months and years, and all the days stand in it at their dates. This year comes first; choose any other beside the list. Point at a coloured date for its details, or click it to keep them open and follow their links.
 
+### anatomy
+
+A 3D model of the body, two text columns wide, that links join to words. It is [Human Atlas](https://github.com/ctzurcanu/human-atlas), shown in a frame.
+
+```json
+{ "kind": "anatomy", "id": "an", "title": "Anatomy",
+  "items": [{ "id": "heart", "label": "Heart", "latin": "cor", "select": ["TA98HEART:male:whole"], "view": "front" }] }
+```
+
+The names of the `items` stand beside the model. Clicking one, or words linked to it, turns the model to that part; clicking the name again brings back the whole body. Use the link type `shown-on-body`.
+
+- `select`: one or more ids of Human Atlas. The [plugin of Human Atlas](https://claude.ai/plugins/id/plugin_01RGt31PspbEfNFQEGwLDAVK) finds them: ask Claude for the ids of a part.
+- `view` (optional): `three-quarter`, `front`, `back`, `side`, `right`, `superior` or `inferior`.
+- `around` (optional): the systems drawn faintly around the part, `["skeletal"]` when left out. Others are `cardiac`, `digestive`, `muscular`, `nervous`, `urinary`.
+- `model` and `controls` (optional, for the column): another model, such as `female-ta98`, whose ids are its own; and the buttons on the model: `model`, `search`, `sections`, `systems`, `open`, `details`, `camera`, `explode`, `study`, `download`.
+
+The model is about 220 MB the first time and is then kept in the browser. On phones it loads after a tap.
+
 ## Calendar rules
 
 A calendar is one file in `src/data/calendars/`. It says when its year starts, how long its months are, and which days come back, all in short rules. The dates of every year are worked out from them. This is a whole calendar, the Persian one, whose year starts at the March equinox in Tehran:

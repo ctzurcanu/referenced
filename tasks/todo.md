@@ -137,3 +137,10 @@ On the matched verses the model agrees for 90.1% of 7,453 words. No openly licen
 - [x] Any of the calendars, by name, as the sheet of a year: its own months on the left, seven weekday columns, colours by kind of day (holy day, fast, remembrance), details in a tooltip that a click keeps open
 - [ ] Loredana to look over the list of days and passages
 - [x] Published 2026-12-25
+
+# Anatomy column
+
+- [x] Column kind `anatomy`, two text columns wide: Human Atlas in a frame (`src/lib/atlas.ts`), the names of the parts beside it, words of a text joined to them
+- [x] On the published site the model turns to a part without loading again (same address as Human Atlas); on a local server each click loads the model anew from the browser's store
+- [x] /docs/human-body, "The Human Body": 32 words joined to 32 parts, facts checked against OpenStax Anatomy and Physiology 2e
+- [x] Publish

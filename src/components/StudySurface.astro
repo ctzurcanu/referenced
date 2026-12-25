@@ -10,6 +10,7 @@ import { MARK } from '../lib/remark-marks.mjs';
 import { bookPath, signOf, verseHash } from '../lib/scripture';
 import { calendar, calendarDays, checkDay } from '../lib/calendars';
 import { dateBackground, KINDS, type DayKind } from '../lib/calendar-rules';
+import { ATLAS } from '../lib/atlas';
 
 interface Props {
 	/** Id of a surface in src/content/surfaces/ … */
@@ -318,9 +319,14 @@ const clientData = {
 				{ style: c.style ?? 'real', mythicChapters: c.mythicChapters ?? [], items: c.items.map((i) => ({ ...i, label: t(i.label) })) },
 			]),
 	),
+	atlases: Object.fromEntries(
+		data.columns.filter((c) => c.kind === 'anatomy').map((c) => [c.id, { model: c.model, controls: c.controls, items: c.items.map((i) => ({ ...i, label: t(i.label) })) }]),
+	),
 };
 const firstText = columns.findIndex((c) => c.kind === 'text');
-const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : kind === 'calendar' ? 0.75 : kind === 'original' ? 1.1 : kind === 'xref' ? 1 : kind === 'image' ? 1.1 : 1.2);
+const TEXT_WIDTH = 1.2;
+// The anatomy model takes the room of two text columns.
+const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 'map' ? 1 : kind === 'time' ? 0.6 : kind === 'calendar' ? 0.75 : kind === 'original' ? 1.1 : kind === 'xref' ? 1 : kind === 'image' ? 1.1 : TEXT_WIDTH);
 ---
 
 <section class="study-surface not-content" data-surface={JSON.stringify(clientData)}>
@@ -346,16 +352,16 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 						title="Drag to move this column"
 						class="crumb crumb-top"
 						data-label={c.kind === 'original' ? c.short : undefined}
-						data-prefix={c.kind === 'xref' || c.kind === 'map' || c.kind === 'time' || c.kind === 'image' || c.kind === 'calendar' ? c.title : undefined}
+						data-prefix={c.kind === 'xref' || c.kind === 'map' || c.kind === 'time' || c.kind === 'image' || c.kind === 'calendar' || c.kind === 'anatomy' ? c.title : undefined}
 					>
-						<span class="ct">{c.kind === 'map' ? c.title : ''}</span>
+						<span class="ct">{c.kind === 'map' || c.kind === 'anatomy' ? c.title : ''}</span>
 						{(c.kind === 'time' || c.kind === 'image') && (
 							<span class="zoom">
 								<button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
 								<button type="button" data-zoom="1" aria-label="Zoom in">+</button>
 							</span>
 						)}
-						{(c.kind === 'xref' || c.kind === 'map' || c.kind === 'time' || c.kind === 'calendar') && <span class="cnt" title="Entries for the text shown" />}
+						{(c.kind === 'xref' || c.kind === 'map' || c.kind === 'time' || c.kind === 'calendar' || c.kind === 'anatomy') && <span class="cnt" title="Entries for the text shown" />}
 						{c.kind === 'calendar' && (
 							<button type="button" class="tl-flip" data-arrows aria-pressed="true" title="Arrows to the days, or only the highlight" aria-label="Arrows to the days">
 								→
@@ -507,6 +513,23 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 								</div>
 							</Fragment>
 						)}
+						{c.kind === 'anatomy' && (
+							<div class="anatomy" data-anatomy={c.id}>
+								<div class="parts">
+									{c.items.map((i) => (
+										<button type="button" class="node part" data-node={i.id} aria-pressed="false" title={i.latin}>
+											{t(i.label)}
+										</button>
+									))}
+								</div>
+								<div class="atlas">
+									<button type="button" class="atlas-load" data-load>
+										Load the 3D model
+										<small>about 220 MB the first time, then kept in the browser</small>
+									</button>
+								</div>
+							</div>
+						)}
 						{c.kind === 'map' && <div class={`map ${c.style === 'mythic' ? 'mythic' : ''}`} data-map={c.id} />}
 						{c.kind === 'time' &&
 							c.timelines.map((tl) => (
@@ -546,7 +569,13 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 							))}
 					</div>
 					<div class="crumb crumb-bottom">
-						<span class="ct" />
+						{c.kind === 'anatomy' ? (
+							<span class="ct">
+								Model: <a href={ATLAS} target="_blank" rel="noopener">Human Atlas</a>
+							</span>
+						) : (
+							<span class="ct" />
+						)}
 					</div>
 				</div>
 			))
@@ -558,6 +587,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 <script>
 	import L from 'leaflet';
 	import 'leaflet/dist/leaflet.css';
+	import { ATLAS, atlasUrl, type AtlasColumn, type AtlasPart } from '../lib/atlas';
 	import { HIDDEN_EVENT, publishCounts, readHidden } from '../lib/relation-filter';
 	import { bookPath, bookTitle, SIGN, signOf, verseHash } from '../lib/scripture';
 	import { relativeTicks, ticks as calendarTicks } from '../lib/time';
@@ -593,6 +623,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 		relations: Record<string, Relation>;
 		links: Link[];
 		maps: Record<string, { style: 'real' | 'mythic'; mythicChapters: number[]; items: MapItem[] }>;
+		atlases: Record<string, AtlasColumn>;
 	};
 	/** rect: the item on screen; view: the visible area of its column (to clamp to); col: column index. */
 	type Anchor = {
@@ -1015,9 +1046,11 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			e.dataTransfer?.setData('text/plain', dragKey);
 			if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
 			col.classList.add('moving');
+			grid.classList.add('dragging'); // a frame would keep the drag to itself
 		});
 		root.addEventListener('dragend', () => {
 			dragKey = null;
+			grid.classList.remove('dragging');
 			root.querySelectorAll('.moving, .drop-before, .drop-after').forEach((x) => x.classList.remove('moving', 'drop-before', 'drop-after'));
 		});
 		const dropSide = (e: DragEvent) => {
@@ -1483,6 +1516,63 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			}).observe(el);
 		}
 
+		// Anatomy: the 3D model of Human Atlas in a frame. Clicking the name of a part, or words linked to it, turns the model to it.
+		const atlasCols = new Set<number>();
+		for (const el of root.querySelectorAll<HTMLElement>('[data-anatomy]')) {
+			const cfg = data.atlases[el.dataset.anatomy!];
+			const col = el.closest<HTMLElement>('.column')!;
+			atlasCols.add(Number(col.dataset.col));
+			const holder = el.querySelector<HTMLElement>('.atlas')!;
+			// In a low window the list of names scrolls.
+			el.querySelector('.parts')!.addEventListener('scroll', () => (invalidateCrumbs(), schedule()), { passive: true });
+			let frame: HTMLIFrameElement | undefined;
+			let shown: AtlasPart | undefined;
+			const load = () => {
+				frame = document.createElement('iframe');
+				frame.title = 'Human Atlas, interactive anatomy model';
+				frame.allow = 'fullscreen';
+				frame.src = atlasUrl(cfg, shown);
+				holder.replaceChildren(frame);
+			};
+			const show = (part?: AtlasPart) => {
+				shown = part;
+				setText(col.querySelector<HTMLElement>('.crumb-top .ct')!, part ? `${col.dataset.title} › ${part.label}${part.latin ? ` (${part.latin})` : ''}` : col.dataset.title!);
+				for (const b of el.querySelectorAll<HTMLElement>('.part')) b.setAttribute('aria-pressed', String(b.dataset.node === part?.id));
+				if (!frame) return load();
+				const win = frame.contentWindow!;
+				try {
+					// On the same site as the model (GitHub Pages), its address can change in place: the model turns without loading again.
+					if (!part || !win.location.href.startsWith(ATLAS) || win.document.readyState !== 'complete') throw 0;
+					const go = (focus: boolean) => {
+						win.history.replaceState(null, '', atlasUrl(cfg, part, focus));
+						win.dispatchEvent(new PopStateEvent('popstate'));
+					};
+					// It turns to a part when "focus" changes, so take it away first.
+					go(false);
+					setTimeout(() => shown === part && go(true), 60);
+				} catch {
+					win.location.replace(atlasUrl(cfg, part));
+				}
+			};
+			root.addEventListener('click', (e) => {
+				const at = e.target as HTMLElement;
+				if (el.contains(at) && at.closest('[data-load]')) return load();
+				const id = at.closest<HTMLElement>('.part, .mark[data-node], .region[data-node]')?.dataset.node;
+				if (!id) return;
+				const part = cfg.items.find((i) => i.id === id || data.links.some((l) => (l.from === id && l.to === i.id) || (l.to === id && l.from === i.id)));
+				// The name of the part already shown brings back the whole body.
+				if (part) show(part === shown && el.contains(at) ? undefined : part);
+			});
+			// The model is large: on phones, and where the reader saves data, it waits for a tap. A minimized column waits until it is opened.
+			const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+			if (!saveData && matchMedia('(min-width: 50rem)').matches)
+				new IntersectionObserver((seen, io) => {
+					if (!seen.some((x) => x.isIntersecting)) return;
+					io.disconnect();
+					if (!frame) load();
+				}).observe(holder);
+		}
+
 		// ---- Breadcrumbs: each column's header shows its first fully visible item, the footer its last ----
 		type Pos = { el: HTMLElement; top: number; bottom: number };
 		const crumbCache = new Map<HTMLElement, Pos[]>();
@@ -1648,7 +1738,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 			const texts: [HTMLElement, string][] = [];
 			for (const body of bodies) {
 				const col = body.closest<HTMLElement>('.column')!;
-				if (col.dataset.kind === 'map') continue;
+				if (col.dataset.kind === 'map' || col.dataset.kind === 'anatomy') continue;
 				const r = sideways.has(Number(col.dataset.col)) ? visibleAcross(body) : visibleRange(body);
 				// The original-language column names its language where the English names the book.
 				const { label, prefix } = col.querySelector<HTMLElement>('.crumb-top')!.dataset;
@@ -1768,7 +1858,7 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 				]) {
 					const A = anchors.get(x);
 					const B = anchors.get(y);
-					if (!A || !B || A.col !== lc || moved.has(B.col) || A.hidden?.() || B.hidden?.() || closedCols.has(B.col) || sideways.has(B.col) || sideways.has(lc)) continue;
+					if (!A || !B || A.col !== lc || moved.has(B.col) || A.hidden?.() || B.hidden?.() || closedCols.has(B.col) || sideways.has(B.col) || sideways.has(lc) || atlasCols.has(B.col)) continue;
 					linked.add(B.col);
 					if (!maybeVisible(A, 0)) continue;
 					const ra = A.rect();
@@ -3004,6 +3094,77 @@ const width = (kind: string) => (kind === 'map' ? 1 : kind === 'time' ? 0.6 : ki
 	}
 	:global([data-theme='dark']) .map :global(.leaflet-tile) {
 		filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+	}
+	/* Anatomy: the names of the parts in a list on the side of the text, so that arrows do not cross the model beside it. */
+	.column-anatomy .col-body {
+		overflow: hidden;
+	}
+	.anatomy {
+		display: flex;
+		gap: 0.4rem;
+		height: 100%;
+	}
+	.parts {
+		flex: none;
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+	.part {
+		flex: none;
+		padding: 0 0.4rem;
+		text-align: start;
+		white-space: nowrap;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.35rem;
+		background: var(--sl-color-bg);
+		color: var(--sl-color-text);
+		font: inherit;
+		font-size: 0.75rem;
+		line-height: 1.15rem;
+		cursor: pointer;
+	}
+	.part:hover,
+	.part:focus-visible,
+	.part.active {
+		border-color: #a0694b;
+		outline: none;
+	}
+	.part[aria-pressed='true'] {
+		border-color: #a0694b;
+		background: #a0694b;
+		color: #fff;
+	}
+	.atlas {
+		flex: 1;
+		min-width: 0;
+		border-radius: 0.5rem;
+		overflow: hidden;
+		background: var(--sl-color-gray-6);
+	}
+	.atlas :global(iframe) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border: 0;
+	}
+	.columns.dragging :global(iframe) {
+		pointer-events: none;
+	}
+	.atlas-load {
+		width: 100%;
+		height: 100%;
+		border: 0;
+		background: none;
+		color: var(--sl-color-text);
+		font: inherit;
+		cursor: pointer;
+	}
+	.atlas-load small {
+		display: block;
+		color: var(--sl-color-gray-3);
 	}
 	.timeline {
 		position: relative;

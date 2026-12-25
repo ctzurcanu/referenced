@@ -29,6 +29,9 @@
 		{ "ref": "Acts 2:1", "note": "Pentecost, a day that moves with Easter." },
 		{ "ref": "Al-Baqarah 2:185", "note": "The month of Ramadan." }
 	],
+	"anatomy": [
+		{ "surface": "human-body", "note": "Click “heart” in the text, or its name beside the model.", "type": "shown-on-body" }
+	],
 	"map": [
 		{ "ref": "Acts 13:4", "note": "Seleucia and Cyprus on the real map." },
 		{ "ref": "Genesis 2:14", "note": "The rivers of Eden on the mythic map." }

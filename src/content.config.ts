@@ -147,6 +147,28 @@ const calendarColumn = z.object({
 		.default([]),
 });
 
+/** The 3D model of the body from Human Atlas (src/lib/atlas.ts), two text columns wide, and the parts that links can join to words. */
+const anatomyColumn = z.object({
+	kind: z.literal('anatomy'),
+	id: z.string(),
+	title: localized,
+	model: z.string().default('male-ta98'),
+	// What the model's own toolbar offers: model, search, sections, systems, details, open, study, camera, explode, download.
+	controls: z.array(z.string()).default(['model', 'search', 'sections', 'systems', 'open']),
+	items: z.array(
+		z.object({
+			id: z.string(),
+			label: localized,
+			latin: z.string().optional(),
+			// Ids of Human Atlas: `select` in the address of its page when the part is chosen there.
+			select: z.array(z.string()).min(1),
+			view: z.enum(['three-quarter', 'front', 'back', 'side', 'right', 'superior', 'inferior']).default('three-quarter'),
+			// Systems drawn faintly around the part.
+			around: z.array(z.string()).default(['skeletal']),
+		}),
+	),
+});
+
 export const collections = {
 	docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
 
@@ -177,7 +199,7 @@ export const collections = {
 		loader: glob({ pattern: '**/*.{json,md}', base: './src/content/surfaces' }),
 		schema: z.object({
 			title: localized,
-			columns: z.array(z.discriminatedUnion('kind', [textColumn, originalColumn, xrefColumn, imageColumn, mapColumn, timeColumn, calendarColumn])).min(1),
+			columns: z.array(z.discriminatedUnion('kind', [textColumn, originalColumn, xrefColumn, imageColumn, mapColumn, timeColumn, calendarColumn, anatomyColumn])).min(1),
 			// Word-level anchors: a run of one or more words inside a verse, e.g.
 			// { "id": "m-psalm", "ref": "Acts 13:33", "text": "the second psalm" }.
 			marks: z
