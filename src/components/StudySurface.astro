@@ -6,7 +6,7 @@
 import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
 import { bookData, joinEn, lookup, parseRef, type EnToken } from '../lib/bible';
 import { endOf, formatParts, formatRange, parseWhen } from '../lib/time';
-import { MARK } from '../lib/remark-marks.mjs';
+import { MARK_ID } from '../lib/remark-marks.mjs';
 import { bookPath, signOf, verseHash } from '../lib/scripture';
 import { calendar, calendarDays, checkDay } from '../lib/calendars';
 import { dateBackground, KINDS, type DayKind } from '../lib/calendar-rules';
@@ -40,7 +40,7 @@ const relById = new Map(relations.map((r) => [r.id, r.data]));
 // ---- Validate ids ----
 const passagesAll = await getCollection('passages');
 /** Ids of `[words]{#id}` marks written in Markdown (passages and this surface's own body). */
-const mdMarkIds = (md: string | undefined) => [...(md ?? '').matchAll(MARK)].map((m) => m[2]);
+const mdMarkIds = (md: string | undefined) => [...(md ?? '').matchAll(MARK_ID)].map((m) => m[1]);
 const nodeIds = new Set([
 	...data.columns.flatMap((c) => [...c.items, ...(c.kind === 'time' ? (c.groups ?? []).flatMap((g) => g.items) : [])].map((i) => i.id)),
 	...data.columns.flatMap((c) => (c.kind === 'calendar' ? c.calendars.flatMap((id) => calendarDays(id).map((d) => d.id)) : [])),

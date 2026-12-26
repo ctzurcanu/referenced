@@ -153,3 +153,14 @@ On the matched verses the model agrees for 90.1% of 7,453 words. No openly licen
 - [ ] Loredana to look over the names of the speakers
 - [ ] French
 - [ ] Publish
+
+# Math
+
+- [x] LaTeX in every `.md` file: `$…$` and `$$…$$` (remark-math, rehype-katex), drawn when the site is built
+- [x] A mark may hold a formula: `[energy $E = mc^2$]{#energy}`
+- [x] Publish
+
+# Diagrams
+
+- [x] ```` ```mermaid ```` blocks in every `.md` file (Mermaid 13), drawn when the site is built, in light and dark
+- [x] Publish

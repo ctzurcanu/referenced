@@ -30,3 +30,32 @@
 .sidebar-content {
 	padding-top: 0.5rem !important;
 }
+
+/* Formulas: a wide one scrolls sideways inside its column. */
+.katex-display {
+	overflow: auto hidden;
+	padding-block: 0.4em;
+}
+
+/* Diagrams: drawn in both themes, shown in the page's own. In a narrow column a diagram shrinks to 70%, then scrolls sideways. */
+.diagram {
+	--mermaid-fontFamily: var(--sl-font);
+	margin-block: 1em;
+	overflow: auto hidden;
+}
+.diagram svg {
+	display: block;
+	width: max(100%, 0.7 * var(--diagram-width));
+	margin-inline: auto;
+}
+.diagram-dark,
+[data-theme='dark'] .diagram-light {
+	display: none;
+}
+[data-theme='dark'] .diagram-dark {
+	display: block;
+}
+.diagram-error {
+	color: #cc0000;
+	white-space: pre-wrap;
+}

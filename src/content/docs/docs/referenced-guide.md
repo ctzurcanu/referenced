@@ -303,6 +303,54 @@ links:
 
 Use `.json` when the surface is mostly references and data, and `.md` when it carries its own text.
 
+## Math
+
+Any `.md` file (a passage, a surface's body, a page like this one) can hold LaTeX, drawn by [KaTeX](https://katex.org/docs/supported.html). Write a formula inside a line between single dollars, and one on its own lines between double dollars:
+
+```md
+The roots of $ax^2 + bx + c = 0$ are
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+```
+
+The roots of $ax^2 + bx + c = 0$ are
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+
+- A formula can be, or be part of, a mark: `[energy $E = mc^2$]{#energy}`. Links join it like any other words.
+- A dollar sign that is not math is written `\$`: `\$5 and \$10`.
+- A formula with a mistake in it is shown in red, as it was written.
+
+## Diagrams
+
+Any `.md` file can hold diagrams, written as text in a `mermaid` block and drawn by [Mermaid](https://mermaid.js.org/intro/) when the site is built:
+
+````md
+```mermaid
+flowchart LR
+  P[Paul] -->|sends| T(Timothy)
+  P -->|writes to| C{{Corinth}}
+  T -->|visits| C
+```
+````
+
+```mermaid
+flowchart LR
+  P[Paul] -->|sends| T(Timothy)
+  P -->|writes to| C{{Corinth}}
+  T -->|visits| C
+```
+
+- The first word chooses the kind: `flowchart`, `sequenceDiagram`, `timeline`, `mindmap`, `gantt`, `classDiagram`, `erDiagram`, `stateDiagram-v2`, `pie`, `sankey`, `quadrantChart` and [more](https://mermaid.js.org/intro/).
+- Colours follow the light or dark theme of the page.
+- `click P "/new-testament/acts#13:9"` on a line of a flowchart makes the box a link.
+- A diagram wider than its column shrinks a little, then scrolls sideways.
+- A diagram with a mistake in it is replaced by the message, in red, with the text as it was written.
+
 ## Recipe: a site like the Bible one
 
 1. Put each text in a text column: Bible references, passage files, or a `.md` surface's body.
