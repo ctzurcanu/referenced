@@ -122,13 +122,14 @@ const imageColumn = z.object({
 	),
 });
 
-/** Cross-references (OpenBible.info) of the verses in a text column, loaded on the page from public/xref/. */
+/** Cross-references: those of the verses in a text column (`source`), loaded on the page from public/xref/, or passages chosen for this surface (`items`). */
 const xrefColumn = z.object({
 	kind: z.literal('xref'),
 	id: z.string(),
 	title: localized,
-	source: z.string(), // id of the text column whose verses it lists references for
-	items: z.array(z.never()).default([]),
+	source: z.string().optional(), // id of the text column whose verses it lists references for
+	// "Exodus 25:31-40", and a few words on what it says.
+	items: z.array(z.object({ id: z.string(), ref: z.string(), note: localized.optional() })).default([]),
 });
 
 /** Years without a number: the days that come back, by the rules in src/data/calendars/ (see src/lib/calendar-rules.ts). */
@@ -162,6 +163,8 @@ const anatomyColumn = z.object({
 	id: z.string(),
 	title: localized,
 	model: z.string().default('male-ta98'),
+	// true: only the parts in `items`, without the rest of the body; all of them until one is chosen.
+	isolate: z.boolean().default(false),
 	// What the model's own toolbar offers: model, search, sections, systems, details, open, study, camera, explode, download.
 	controls: z.array(z.string()).default(['model', 'search', 'sections', 'systems', 'open']),
 	items: z.array(
@@ -174,6 +177,10 @@ const anatomyColumn = z.object({
 			view: z.enum(['three-quarter', 'front', 'back', 'side', 'right', 'superior', 'inferior']).default('three-quarter'),
 			// Systems drawn faintly around the part.
 			around: z.array(z.string()).default(['skeletal']),
+			// Needed for parts of the skin, which are hidden otherwise.
+			skin: z.boolean().default(false),
+			// Hides what lies below a level of the part (above it with `flip`), from 0 at its bottom to 1 at its top.
+			cut: z.object({ plane: z.enum(['axial', 'sagittal', 'coronal']), at: z.number().min(0).max(1), flip: z.boolean().default(false) }).optional(),
 		}),
 	),
 });

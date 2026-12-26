@@ -164,3 +164,10 @@ On the matched verses the model agrees for 90.1% of 7,453 words. No openly licen
 
 - [x] ```` ```mermaid ```` blocks in every `.md` file (Mermaid 13), drawn when the site is built, in light and dark
 - [x] Publish
+
+# About Menorah
+
+- [x] /docs/about-menorah, from https://ctzurcanu.github.io/ritual/temple/menorah/: the table of correspondence, its lamps joined to the photo and to Human Atlas
+- [x] Menorah on a transparent background; digestive tract, buccal cavity and stomach (stand base); `isolate` in Anatomy columns: only the parts named
+- [x] Cross-References column with passages chosen for a surface (`items` of an `xref` column)
+- [x] Publish

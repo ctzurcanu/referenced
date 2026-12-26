@@ -98,6 +98,16 @@ Cross-references for the verses of a text column. They come from the collections
 { "kind": "xref", "id": "xr", "title": "Cross-references", "source": "acts" }
 ```
 
+For a text that is not a Bible text, leave out `source` and choose the passages yourself. Each becomes a card with its text and a link to its page; join it to words with links of the type `cross-reference`:
+
+```yaml
+- kind: xref
+  id: xr
+  title: Cross-References
+  items:
+    - { id: x-ex25, ref: 'Exodus 25:31-40', note: The pattern }
+```
+
 ### image (manuscripts and photos)
 
 Images with boxed regions that links can join to words:
@@ -173,6 +183,9 @@ The names of the `items` stand beside the model. Clicking one, or words linked t
 - `select`: one or more ids of Human Atlas. The [plugin of Human Atlas](https://claude.ai/plugins/id/plugin_01RGt31PspbEfNFQEGwLDAVK) finds them: ask Claude for the ids of a part.
 - `view` (optional): `three-quarter`, `front`, `back`, `side`, `right`, `superior` or `inferior`.
 - `around` (optional): the systems drawn faintly around the part, `["skeletal"]` when left out. Others are `cardiac`, `digestive`, `muscular`, `nervous`, `urinary`.
+- `skin: true` (optional): needed when the part belongs to the skin, such as the nose.
+- `cut` (optional): cuts the part to show one side of it, as in `{ "plane": "axial", "at": 0.55 }`. `plane` is `axial`, `sagittal` or `coronal`, `at` goes from 0 to 1, and `"flip": true` keeps the other side.
+- `isolate: true` (optional, for the column): shows only the parts of the `items`, without the rest of the body; all of them together until one is chosen. `around` then has no effect.
 - `model` and `controls` (optional, for the column): another model, such as `female-ta98`, whose ids are its own; and the buttons on the model: `model`, `search`, `sections`, `systems`, `open`, `details`, `camera`, `explode`, `study`, `download`.
 
 The model is about 220 MB the first time and is then kept in the browser. On phones it loads after a tap.

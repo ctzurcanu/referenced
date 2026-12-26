@@ -19,7 +19,8 @@
 	],
 	"xref": [
 		{ "ref": "Acts 13:33", "note": "Its card in the Cross-References column leads to ✡ Psalms 2:7." },
-		{ "ref": "Yusuf 12:4", "note": "Joseph’s dream, with a link to the same dream in ✡ Genesis 37:9–10." }
+		{ "ref": "Yusuf 12:4", "note": "Joseph’s dream, with a link to the same dream in ✡ Genesis 37:9–10." },
+		{ "surface": "about-menorah", "note": "Passages chosen for the text, each joined to its words.", "type": "cross-reference" }
 	],
 	"image-manuscripts-and-photos": [
 		{ "surface": "p52", "note": "Photos of both sides, with boxes around the letters that survive. Zoom with − and +." },

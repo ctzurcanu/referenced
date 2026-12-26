@@ -288,10 +288,18 @@ const columns = await Promise.all(
 			};
 		}
 		if (c.kind === 'xref') {
+			const chosen = c.items.map((i) => {
+				const { book, ranges } = parseRef(i.ref)!;
+				const [{ chapter, from }] = ranges;
+				const label = `${signOf(book)} ${i.ref.replace(/-/g, '–')}`;
+				const text = lookup(i.ref).flat().map((v) => v.text).join(' ');
+				return { id: i.id, label, text, note: t(i.note), href: `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}${bookPath(book, chapter)}#${verseHash(book, chapter, from)}`, crumb: `${signOf(book)} ${book} › ${chapter} › ${from}` };
+			});
+			if (!c.source) return { ...c, title: t(c.title), books: [], chosen };
 			const src = data.columns.find((x) => x.id === c.source && x.kind === 'text');
 			if (!src || src.kind !== 'text') throw new Error(`[${surface}] cross-reference column "${c.id}": no text column "${c.source}"`);
 			const books = [...new Set(src.items.flatMap((i) => ('ref' in i ? [parseRef(i.ref)!.book] : [])))];
-			return { ...c, title: t(c.title), books };
+			return { ...c, title: t(c.title), books, chosen };
 		}
 		if (c.kind === 'time')
 			return {
@@ -323,7 +331,7 @@ const clientData = {
 			]),
 	),
 	atlases: Object.fromEntries(
-		data.columns.filter((c) => c.kind === 'anatomy').map((c) => [c.id, { model: c.model, controls: c.controls, items: c.items.map((i) => ({ ...i, label: t(i.label) })) }]),
+		data.columns.filter((c) => c.kind === 'anatomy').map((c) => [c.id, { model: c.model, isolate: c.isolate, controls: c.controls, items: c.items.map((i) => ({ ...i, label: t(i.label) })) }]),
 	),
 };
 const firstText = columns.findIndex((c) => c.kind === 'text');
@@ -430,7 +438,19 @@ const width = ({ kind, span }: { kind: string; span?: number }) => (kind === 'an
 								)}
 							</div>
 						)}
-						{c.kind === 'xref' && <div class="col-content" data-xref={JSON.stringify(c.books)} />}
+						{c.kind === 'xref' && (
+							<div class="col-content" data-xref={c.source && JSON.stringify(c.books)}>
+								{c.chosen.map((x) => (
+									<article class="node text-node xref-node chosen" data-node={x.id} data-crumb={x.crumb}>
+										<ul>
+											<li title={x.text} style={`--c:${relById.get('cross-reference')!.color}`}>
+												<a href={x.href}>{x.label}</a> {x.note && <b>{x.note}.</b>} {x.text}
+											</li>
+										</ul>
+									</article>
+								))}
+							</div>
+						)}
 						{c.kind === 'image' && (
 							<div class:list={['col-content', 'images', { 'no-boxes': !c.boxes }]}>
 								{c.images.map((im) => (
@@ -1243,6 +1263,8 @@ const width = ({ kind, span }: { kind: string; span?: number }) => (kind === 'an
 				art.hidden = [...types].every((type) => hidden.has(type));
 			}
 		};
+		for (const art of root.querySelectorAll<HTMLElement>('.xref-node.chosen')) xrefCards.push({ art, types: new Set([GENERAL]) });
+		if (hidden.size) filterCards();
 		for (const content of root.querySelectorAll<HTMLElement>('[data-xref]')) {
 			const books: string[] = JSON.parse(content.dataset.xref!);
 			const col = colOfEl(content);
@@ -1551,7 +1573,7 @@ const width = ({ kind, span }: { kind: string; span?: number }) => (kind === 'an
 				const win = frame.contentWindow!;
 				try {
 					// On the same site as the model (GitHub Pages), its address can change in place: the model turns without loading again.
-					if (!part || !win.location.href.startsWith(ATLAS) || win.document.readyState !== 'complete') throw 0;
+					if ((!part && !cfg.isolate) || !win.location.href.startsWith(ATLAS) || win.document.readyState !== 'complete') throw 0;
 					const go = (focus: boolean) => {
 						win.history.replaceState(null, '', atlasUrl(cfg, part, focus));
 						win.dispatchEvent(new PopStateEvent('popstate'));
@@ -1569,7 +1591,7 @@ const width = ({ kind, span }: { kind: string; span?: number }) => (kind === 'an
 				const id = at.closest<HTMLElement>('.part, .mark[data-node], .region[data-node]')?.dataset.node;
 				if (!id) return;
 				const part = cfg.items.find((i) => i.id === id || data.links.some((l) => (l.from === id && l.to === i.id) || (l.to === id && l.from === i.id)));
-				// The name of the part already shown brings back the whole body.
+				// The name of the part already shown brings back the whole body, or all the parts of a column that isolates.
 				if (part) show(part === shown && el.contains(at) ? undefined : part);
 			});
 			// The model is large: on phones, and where the reader saves data, it waits for a tap. A minimized column waits until it is opened.
@@ -2857,6 +2879,20 @@ const width = ({ kind, span }: { kind: string; span?: number }) => (kind === 'an
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 1;
 		overflow: hidden;
+	}
+	/* Tables in a text column: dense, each row read from its top. */
+	.text-node :global(:is(th, td)) {
+		padding: 0.2rem 0.35rem;
+		line-height: 1.35;
+		vertical-align: top;
+		text-align: start;
+	}
+	.text-node :global(:is(th, td):first-child) {
+		padding-inline-start: 0;
+	}
+	/* Passages chosen for a surface: there are few, so they have room for more of their text. */
+	.column-xref :global(.xref-node.chosen li) {
+		-webkit-line-clamp: 4;
 	}
 	/* Short links only: show them all, a link never broken in two. */
 	.column-xref :global(.xref-node li.more) {
