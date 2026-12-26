@@ -53,6 +53,7 @@ npm run build    # static site in dist/
 - The Quran: one page per surah at `/quran/<number>`, a verse at `/quran/<number>#<verse>`. Names, headings, places, events and Bible parallels are edited in `src/data/quran.json`; then `scripts/build-quran.py` (sources listed at its top) rebuilds the data files. The built files are kept in the repository. A parallel that covers several Bible verses is listed at each of them with one id and counts once (`scripts/build-backlinks.py`).
 - Calendars: `src/data/calendars/*.json`, one file per calendar, with rules for its year, its months and the days that come back (Easter, weekdays, moon, sun). The rule language is described at the top of `src/lib/calendar-rules.ts` and in the Guide. Check: `node scripts/test-calendars.ts`.
 - Anatomy: the column kind `anatomy` shows the 3D model of Human Atlas (https://ctzurcanu.github.io/human-atlas/) in a frame, by the addresses in `src/lib/atlas.ts`. Sample: `/docs/human-body`.
+- Comics: `/docs/joan-of-arc` has its pictures (addresses only) and the speakers' heads and mouths in `src/content/surfaces/joan-of-arc.md`, its text in `src/content/passages/en/joan-of-arc.md`.
 - GitHub Pages: every push to `main` runs `.github/workflows/deploy.yml`, which downloads the Bible text, builds and deploys. In the repo settings, set Pages source to "GitHub Actions".
 
 ## data credits
@@ -60,6 +61,7 @@ npm run build    # static site in dist/
 - Scripture: The Anselm Project Bible (anselm-project.com), CC BY 4.0, from https://huggingface.co/datasets/misterprmiller/anselm-project-bible (downloaded by `npm run fetch:bible`, not committed).
 - Section headings (sidebar, chapter pages): Berean Standard Bible, public domain, stored in `public/bible-index.json`.
 - Anatomy model: Human Atlas (https://github.com/ctzurcanu/human-atlas), GPL-3.0, shown from its own site; the licences of its data are in its ATTRIBUTION.md.
+- Joan of Arc: pictures and text from https://github.com/ctzurcanu/joan-comic; the pictures are shown from its own site.
 - Places: OpenBible.info Bible Geocoding Data, CC BY 4.0.
 - Dates in the sample: adapted from Theographic Bible Metadata, CC BY-SA 4.0.
 - The Quran, Arabic: Tanzil Quran Text (Uthmani 1.1), © Tanzil Project (https://tanzil.net), CC BY 3.0, unchanged.

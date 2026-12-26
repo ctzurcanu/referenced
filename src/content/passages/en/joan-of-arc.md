@@ -1,0 +1,1093 @@
+---
+title: Joan of Arc
+---
+
+[1]{#n1}
+
+[2]{#n2}
+
+In the 14th and 15th centuries, a long series of struggles set FRANCE and ENGLAND against each other. This is what would be called the HUNDRED YEARS' WAR:\
+A long succession of defeats, CRÉCY (1346), CALAIS, POITIERS, VERNEUIL, then victories by Constable BERTRAND DU GUESCLIN (died in 1380).\
+It was also the GENERAL MISERY OF THE WEST:\
+The great famine of 1315, the Black Death, social unrest and popular movements caused by war and calamities in France, England, Germany and Bohemia.
+
+[3]{#n3}
+
+Since 1378, the ordeal of the Great Schism had torn Christendom apart: there was one pope in Rome and another in Avignon, and the situation would last nearly half a century.\
+On August 5, 1392, tragedy struck the French court: King CHARLES VI went mad.\
+In 1411, war broke out between ARMAGNACS and BURGUNDIANS.\
+After the Treaty of Troyes and the death of Charles VI in 1422, the English, masters of Guyenne, allied with the Duke of Burgundy and supported by Brittany, held northern and central France down to the Loire, except for MONT-SAINT-MICHEL, an unconquered fortress.\
+The DAUPHIN CHARLES VII took refuge in BOURGES. Everything was lacking: men, resources, even the will to resist. Despairing of his cause, he considered fleeing to Dauphiné or Castile.
+
+[4]{#n4}
+
+Faced with the misery of the French people, in a lost village of Lorraine, a little peasant girl rose up...
+
+[5]{#n5}
+
+Joan was born on January 6, 1412, the day of Epiphany, in Domrémy, a small village in Lorraine.
+
+[6]{#n6}
+
+SHE WILLINGLY DID EVERYTHING SHE HAD TO DO
+
+[7]{#n7}
+
+SHE WILLINGLY DID EVERYTHING SHE HAD TO DO
+
+[8]{#n8}
+
+[9]{#n9}
+
+JOAN WAS A LITTLE PEASANT GIRL "LIKE THE OTHERS"
+
+[10]{#n10}
+
+BUT ONE DAY, AT NOON...
+
+[11]{#n11}
+
+**Saint Michael:**\
+[Joan, be good and wise. Go often to church.]{#s11a}
+
+[12]{#n12}
+
+**Saint Michael:**\
+[There is great pity in the kingdom of France.]{#s12a}
+
+[13]{#n13}
+
+**Joan:**\
+[The voice is gentle and noble... It must be the voice of God.]{#s13a}
+
+[14]{#n14}
+
+[15]{#n15}
+
+[16]{#n16}
+
+**Jacques d'Arc:**\
+[Joan, you seem very dreamy. You do not have a sweetheart, do you?]{#s16a}
+
+[17]{#n17}
+
+SHE TOLD HER PARENTS NOTHING OF THE VOICES FROM HEAVEN THAT CAME TO COMMAND HER
+
+JOAN WOULD KEEP HER SECRET FOR A LONG TIME...
+
+[18]{#n18}
+
+[19]{#n19}
+
+[20]{#n20}
+
+[21]{#n21}
+
+[22]{#n22}
+
+[23]{#n23}
+
+**Saint Michael:**\
+[FRANCE IS IN GREAT DANGER. YOU MUST GO HELP THE DAUPHIN.]{#s23a}
+
+[24]{#n24}
+
+**Joan:**\
+[But I know neither how to ride nor how to lead men-at-arms.]{#s24a}
+
+[25]{#n25}
+
+**Saint Michael:**\
+[GOD WILL HELP YOU !]{#s25a}
+
+[26]{#n26}
+
+**Saint Michael:**\
+[Go to Vaucouleurs and ask to see the sire de Baudricourt.]{#s26a}
+
+MEANWHILE, THE REGION WAS INVADED BY THE BURGUNDIANS, ALLIES OF THE ENGLISH.
+
+THE PEASANTS AND THEIR HERDS HAD TO FLEE, LEAVING THEIR VILLAGE TO PILLAGING SOLDIERS.
+
+[27]{#n27}
+
+On their return, they saw the damage: houses, stables and church partly burned.
+
+[28]{#n28}
+
+**Jacques d'Arc:**\
+[If she must ride with warriors, I will drown her myself !]{#s28a}
+
+IN THE FIRST DAYS OF MAY, JOAN WENT TO CARE FOR A RELATIVE AT BUREY...
+
+SHE WENT TO HER UNCLE DURAND LAXART, WHO LIVED NEARBY.
+
+[29]{#n29}
+
+**Joan:**\
+[You must help me convince the sire de Baudricourt to give me an escort.]{#s29a}
+
+**Joan:**\
+[We must try, uncle !]{#s29b}
+
+[30]{#n30}
+
+LATER, AT VAUCOULEURS
+
+**Durand Laxart:**\
+[This is where Baudricourt may be found, but your idea seems mad to me.]{#s30b}
+
+**Joan:**\
+[You promised me, uncle !]{#s30c}
+
+**Durand Laxart:**\
+[All right, all right, wait for me. I will do what I can. GOD HELP ME !]{#s30d}
+
+[31]{#n31}
+
+**Durand Laxart:**\
+[Messire, I come on behalf of my niece. She says Saint Michael recommends her to you. Joan desires an escort to take her to the Dauphin. YES, THE VOICE OF THE LORD COMMANDS IT.]{#s31a}
+
+**Robert de Baudricourt:**\
+[Enough ! Your niece is mad, Laxart. Take her back to her father ! LET HIM GIVE HER A GOOD SLAPPING !]{#s31b}
+
+[32]{#n32}
+
+**Robert de Baudricourt:**\
+[GO ON, GET OUT. NOW, I AM VERY BUSY.]{#s32a}
+
+[33]{#n33}
+
+**Townsman:**\
+[Look, there is the girl who wants to save France.]{#s33a}
+
+[34]{#n34}
+
+**Townsman:**\
+[She expects to drive out the English with a distaff !]{#s34a}
+
+[35]{#n35}
+
+**Joan:**\
+[Messire, I am Joan of Domrémy. I beg you to listen to me.]{#s35a}
+
+**Robert de Baudricourt:**\
+[OH NO, SHE IS NOT STARTING AGAIN ! Leave these matters to men and go back to your sheep, BEFORE I HAVE YOU THROWN OUT.]{#s35b}
+
+[36]{#n36}
+
+**Joan:**\
+[I will go to Chinon, even if I must wear my legs down to the knees.]{#s36a}
+
+JOAN DECIDED TO SETTLE IN VAUCOULEURS, WHERE HER PLANS WOULD BECOME KNOWN TO EVERYONE THROUGH THE YOUNG GIRL'S ENTHUSIASM.
+
+THUS SHE MET THE LEROYERS, WHOM SHE KNEW A LITTLE.
+
+[37]{#n37}
+
+[38]{#n38}
+
+**Joan:**\
+[Thank you, thank you with all my heart.]{#s38a}
+
+**Catherine Leroyer:**\
+[JOAN, WHAT YOU WANT TO ACCOMPLISH IS GREAT AND NOBLE. WE ARE PROUD OF YOU AND WOULD LIKE TO HELP YOU]{#s38b}
+
+**Henri Leroyer:**\
+[Come live with us.]{#s38c}
+
+THEN MEETING THE KNIGHT JEAN DE METZ.
+
+[39]{#n39}
+
+**Joan:**\
+[Help me, Jean. We must force Baudricourt to listen to me.]{#s39a}
+
+**Jean de Metz:**\
+[Between the two of us, we will convince him. So, off to the captaincy.]{#s39b}
+
+[40]{#n40}
+
+AND FOR THE THIRD TIME.
+
+**Guard:**\
+[MORE STUBBORN THAN A MULE, THIS SHEPHERD GIRL.]{#s40b}
+
+[41]{#n41}
+
+**Joan:**\
+[You must provide me with this escort. The fate of France depends on you.]{#s41a}
+
+**Robert de Baudricourt:**\
+[You again ! You swore to drive me to the end of my patience! ALREADY, ALL THROUGH TOWN, YOU HAVE TURNED THE GOOD PEOPLE'S HEADS.]{#s41b}
+
+[42]{#n42}
+
+[43]{#n43}
+
+**Robert de Baudricourt:**\
+[ENOUGH CHATTERBOX, I have no desire to make myself ridiculous before the Dauphin.]{#s43a}
+
+[44]{#n44}
+
+**Messenger:**\
+[Messire de Baudricourt ! A new defeat: the enemy is two steps from Orléans !]{#s44a}
+
+[45]{#n45}
+
+**Joan:**\
+[Did I not foretell it, messire ? Will you finally agree to listen to me ?]{#s45a}
+
+**Robert de Baudricourt:**\
+[Hmm...]{#s45b}
+
+[46]{#n46}
+
+**Robert de Baudricourt:**\
+[Your story still seems just as mad to me. Yet there is truth in what you say.]{#s46a}
+
+[47]{#n47}
+
+**Robert de Baudricourt:**\
+[Well then, go ! You shall have your escort.]{#s47a}
+
+[48]{#n48}
+
+Joan left with new hope, while the men remained skeptical.
+
+[49]{#n49}
+
+At once, the people of Vaucouleurs pooled money to provide her with men's clothing.
+
+[50]{#n50}
+
+She had her hair cut.
+
+ON FEBRUARY 23, 1429, THE ESCORT WAS READY.\
+HER UNCLE DURAND LAXART PROVIDED HER WITH A HORSE\
+THE LORDS OF THE REGION GAVE HER A FEW COINS.\
+HER BROTHER PIERRE DECIDED TO ACCOMPANY HER TO CHINON.
+
+[51]{#n51}
+
+**Robert de Baudricourt:**\
+[THIS SWORD WILL BE USEFUL TO YOU; THE COUNTRY IS INFESTED WITH ENEMY BANDS.]{#s51a}
+
+**Joan:**\
+[God leads me; he will make the road clear for me to the Dauphin.]{#s51b}
+
+**Robert de Baudricourt:**\
+[GO. AND COME WHAT MAY.]{#s51c}
+
+[52]{#n52}
+
+It was a perilous journey through a country infested with enemy bands.
+
+[53]{#n53}
+
+> I have traveled one hundred and fifty leagues to come to your aid. I will recognize you among all the others.
+
+> Joan.
+
+[54]{#n54}
+
+MEANWHILE, THE DAUPHIN WAS RECEIVING THE LETTER JOAN HAD SENT FROM SAINTE-CATHERINE DE FIERBOIS
+
+[55]{#n55}
+
+**Counsellor:**\
+[Come now, none of this is serious !]{#s55a}
+
+**The Dauphin:**\
+[What should we do ? This girl seems very sure of herself, and the situation is hardly bright.]{#s55b}
+
+[56]{#n56}
+
+**The Dauphin:**\
+[We will set a trap for her. Let the Count of Clermont play my role. As for me, I will disguise myself in the crowd.]{#s56a}
+
+[57]{#n57}
+
+**Counsellor:**\
+[DO NOT FORGET, COUNT, TONIGHT YOU ARE THE DAUPHIN !]{#s57a}
+
+**Count of Clermont:**\
+[THE RESEMBLANCE IS SUCH THAT SHE WILL NOT BE ABLE TO RECOGNIZE ME.]{#s57b}
+
+[58]{#n58}
+
+ON THE TWELFTH DAY, JOAN AND HER COMPANIONS ARRIVED AT CHINON.
+
+[59]{#n59}
+
+[60]{#n60}
+
+**Joan:**\
+[GOD GIVE YOU GOOD LIFE, GENTLE DAUPHIN.]{#s60a}
+
+[61]{#n61}
+
+**The Dauphin:**\
+[SO YOU RECOGNIZED ME DESPITE THIS TRICK.]{#s61a}
+
+**Joan:**\
+[YES, GOD LEADS ME AND WE MUST ACT QUICKLY...]{#s61b}
+
+[62]{#n62}
+
+**Joan:**\
+[IT IS GOD'S WILL THAT YOU HELP ME RAISE THE SIEGE OF ORLÉANS THEN I WILL LEAD YOU TO REIMS, WHERE YOU WILL RECEIVE YOUR ROYAL CROWN.]{#s62a}
+
+[63]{#n63}
+
+**Joan:**\
+[YOU ARE TRUE HEIR OF FRANCE AND SON OF A KING, AS OUR LORD SAYS.]{#s63a}
+
+**The Dauphin:**\
+[YOU HAVE NO PROOF OF WHAT YOU CLAIM. HOW CAN I BELIEVE YOU ?]{#s63b}
+
+JOAN'S WORDS COMFORTED THE DAUPHIN AND RELIEVED HIM OF GREAT ANXIETY\
+HOWEVER, OPINIONS AT COURT WERE DIVIDED...
+
+[64]{#n64}
+
+**Counsellor:**\
+[THIS GIRL MAY BE NOTHING BUT A COMMON WITCH !]{#s64a}
+
+**The Dauphin:**\
+[BUT WHAT IF SHE IS TRULY SENT BY GOD ?]{#s64b}
+
+**Counsellor:**\
+[ONLY THE UNIVERSITY OF PARIS HAS THE POWER TO JUDGE IT.]{#s64c}
+
+[65]{#n65}
+
+**Bishop:**\
+[DO YOU BELIEVE IN GOD ?]{#s65a}
+
+**Joan:**\
+[BETTER THAN YOU, AND I COME IN HIS NAME.]{#s65b}
+
+[66]{#n66}
+
+**Examiner:**\
+[WHAT LANGUAGE DO YOUR VOICES SPEAK ?]{#s66a}
+
+**Joan:**\
+[A BETTER LANGUAGE THAN YOURS...]{#s66b}
+
+[67]{#n67}
+
+**Examiner:**\
+[YOU SAY THAT IT IS GOD'S PLEASURE THAT THE ENGLISH LEAVE THE KINGDOM OF FRANCE, BUT IF THAT IS SO, HIS PLEASURE ALONE CAN DEFEAT THEM AND MAKE THEM GO BACK TO THEIR COUNTRY.]{#s67a}
+
+**Joan:**\
+[IN MY GOD'S NAME, THE MEN-AT-ARMS WILL FIGHT AND GOD WILL GIVE THE VICTORY !]{#s67b}
+
+[68]{#n68}
+
+THE UNIVERSITY CONCLUDED ITS REPORT THUS :
+
+**Examiner:**\
+[IT IS WITH REASON THAT IN THE PRESSING NEED OF THE KINGDOM, WE HAVE NOT REJECTED THE MAID. WE HAVE FOUND IN HER ONLY GOODNESS, HUMILITY, DEVOTION - HER SIGN IS ORLÉANS. SHE MUST BE LED THERE AND GOD'S HELP MUST NOT BE REJECTED -]{#s68b}
+
+[69]{#n69}
+
+RETURNING AS SOON AS POSSIBLE, SHE WENT TO TOURS, WHERE HER "MILITARY HOUSEHOLD" WAS FORMED: ARMOR FORGED TO HER SIZE, A SWORD FETCHED FROM NOTRE-DAME DE FIERBOIS ON HER INSTRUCTIONS, AND A STANDARD SHE WOULD CARRY "WITH BOLDNESS".
+
+**Joan:**\
+[I WILL LOVE THIS STANDARD FORTY TIMES BETTER THAN MY SWORD.]{#s69b}
+
+IT WAS DECIDED THAT AN IMPORTANT CONVOY OF PROVISIONS WOULD LEAVE BLOIS TO SUPPLY BESIEGED ORLÉANS.\
+THE ARRIVAL OF PROVISIONS WAS THE DAILY PROBLEM FOR THE BESIEGED AS WELL AS FOR THE ENGLISH.\
+A SMALL ARMY ALSO GATHERED AT BLOIS.
+
+[70]{#n70}
+
+**Soldier:**\
+[JOAN, WE WILL FOLLOW YOU WHEREVER YOU WISH TO LEAD US.]{#s70a}
+
+[71]{#n71}
+
+BEFORE SETTING OUT, SHE DICTATED A LETTER INTENDED FOR THE ENGLISH.
+
+[72]{#n72}
+
+**Joan:**\
+[CARRY THIS MESSAGE SO THAT THEY MAY BE WARNED OF OUR APPROACH.]{#s72a}
+
+[73]{#n73}
+
+**Messenger:**\
+[A FRENCH MESSENGER BRINGS THIS LETTER FROM JOAN OF ARC, MESSIRE.]{#s73a}
+
+[74]{#n74}
+
+**English captain:**\
+[HA, HA ! LISTEN TO THIS: "ARCHERS, MEN-AT-ARMS WHO ARE BEFORE ORLÉANS, GO AWAY TO YOUR COUNTRY...]{#s74a}
+
+**English captain:**\
+[... I AM A WAR LEADER AND SENT BY GOD TO DRIVE YOU OUT OF FRANCE.]{#s74b}
+
+**English soldier:**\
+[HA ! HA ! HA !]{#s74c}
+
+[75]{#n75}
+
+IN THE MORNING, THE SACKS OF WHEAT WERE LOADED ONTO CARTS, AND THE LAST LIVESTOCK WAS GATHERED.
+
+[76]{#n76}
+
+ON APRIL 27, 1429, THE LITTLE ARMY SET OUT.
+
+[77]{#n77}
+
+SHE IS NOT YET EIGHTEEN; SHE HAS BECOME JOAN THE MAID...
+
+[78]{#n78}
+
+MEANWHILE, IN ORLÉANS, WHERE DUNOIS COMMANDS THE CITY BESIEGED FOR SEVEN MONTHS:
+
+**Dunois:**\
+[JOAN OF ARC APPROACHES AT THE HEAD OF A SMALL ARMY AND A CONVOY OF PROVISIONS.]{#s78b}
+
+[79]{#n79}
+
+**Dunois:**\
+[WE MUST ABSOLUTELY DIVERT THE ENGLISH ATTENTION. YOU WILL LEAD AN ATTACK AGAINST THE BASTILLE SAINT-LOUP. KEEP THEM BUSY AS MUCH AS POSSIBLE; I AM GOING TO MEET JOAN.]{#s79a}
+
+[80]{#n80}
+
+**Joan:**\
+[ARE YOU THE BASTARD OF ORLÉANS ?]{#s80a}
+
+**Dunois:**\
+[YES, I AM, AND I REJOICE AT YOUR ARRIVAL.]{#s80b}
+
+[81]{#n81}
+
+**Joan:**\
+[WAS IT YOU WHO ADVISED THAT I COME ON THIS SIDE OF THE RIVER AND NOT GO STRAIGHT WHERE TALBOT AND THE ENGLISH ARE ?]{#s81a}
+
+**Dunois:**\
+[WE THOUGHT WE WERE DOING WHAT WAS WISEST AND SAFEST.]{#s81b}
+
+[82]{#n82}
+
+**Joan:**\
+[I BRING YOU BETTER HELP THAN HAS EVER COME FROM ANY SOLDIER; IT IS THE HELP OF THE KING OF HEAVEN.]{#s82a}
+
+**Dunois:**\
+[AGREE TO ENTER ORLÉANS WITH THE ARMY AND THE PROVISIONS.]{#s82b}
+
+[83]{#n83}
+
+AT ONCE, THE WIND CHANGED DIRECTION; THE CONVOY WOULD REACH ORLÉANS WITHOUT HINDRANCE.
+
+[84]{#n84}
+
+**Joan:**\
+[I WOULD HAVE TO LEAVE MY COMPANIONS, WHO ARE RETURNING TO BLOIS TO SEEK THE ROYAL FORCES.]{#s84a}
+
+**Soldier:**\
+[WE WILL GO TO BLOIS WITHOUT YOU, JOAN. YOUR PLACE IS HERE...]{#s84b}
+
+[85]{#n85}
+
+**Dunois:**\
+[LOOK, THE CROWD IS ALREADY PRESSING IN TO ACCLAIM YOU.]{#s85a}
+
+[86]{#n86}
+
+THE PEOPLE OF ORLÉANS FELT COMFORTED AND AS IF "UNBESIEGED".
+
+[87]{#n87}
+
+DURING HER STAY IN ORLÉANS, JOAN LODGED WITH JACQUES BOUCHER, TREASURER OF THE CITY.
+
+[88]{#n88}
+
+**Dunois:**\
+[THEY ARE STRONG AND WELL FORTIFIED; IT WILL BE A GREAT THING TO DRIVE THEM OUT.]{#s88a}
+
+**Joan:**\
+[BEFORE ALL ELSE, WE MUST GIVE THANKS TO GOD AND IMPLORE HIS HELP.]{#s88b}
+
+[89]{#n89}
+
+THUS, A PROCESSION FOR THE DELIVERANCE OF ORLÉANS WAS LED FROM THE CHURCH OF SAINTE-CROIX.
+
+[90]{#n90}
+
+ORLÉANS · Bastille Saint-Loup · Bastille Saint-Laurent · Bastille of Paris · Bastille of Rouen · Bastille Charlemagne · Bastille of Champ Saint-Privé · The Tourelles · Bastille Saint-Jean-le-Blanc
+
+YES, A MIRACULOUS HELP WAS NEEDED TO "DRIVE THE ENGLISH OUT OF FRANCE". ORLÉANS WAS THE LAST OBSTACLE BEFORE THEM BEFORE THEY COULD INVADE THE SOUTH OF THE COUNTRY.
+
+[91]{#n91}
+
+**Companion:**\
+[IT IS AT THE FORT OF THE TOURELLES THAT GLANSDALE HAS SET UP HIS HEADQUARTERS.]{#s91a}
+
+[92]{#n92}
+
+**Joan:**\
+[SURRENDER IN GOD'S NAME !]{#s92a}
+
+[93]{#n93}
+
+**Glansdale:**\
+[GO AWAY, COWGIRL; WE WILL HAVE YOU BURNED IF YOU ARE TAKEN.]{#s93a}
+
+[94]{#n94}
+
+**Glansdale:**\
+[WORTHLESS GIRL...]{#s94a}
+
+[95]{#n95}
+
+**Joan:**\
+[THERE WILL NOT BE A SINGLE "GODON" LEFT AROUND ORLÉANS BY MY MARTIN !]{#s95a}
+
+\* GODON: ENGLISHMAN
+
+[96]{#n96}
+
+[97]{#n97}
+
+[98]{#n98}
+
+DIRECTING THE FIGHTING, JOAN QUICKLY LED THE KING'S WARRIORS TO VICTORY.
+
+[99]{#n99}
+
+[100]{#n100}
+
+[101]{#n101}
+
+**Joan:**\
+[ALL THESE SOLDIERS DIED WITHOUT CONFESSION.]{#s101a}
+
+[102]{#n102}
+
+THE DAY AFTER THIS FIRST VICTORY, HOPING FOR THE ENGLISH TO CAPITULATE, JOAN DICTATED A FINAL MESSAGE.
+
+[103]{#n103}
+
+[104]{#n104}
+
+> You English have no right over the kingdom of France; leave your fortresses and return to your country.
+
+> This is the last message; I will write no more.
+
+> Jesus Maria,\
+> Joan.
+
+[105]{#n105}
+
+**English captain:**\
+[HA ! HA !.. THIS IS NEWS FROM THE ARMAGNACS' WHORE.]{#s105a}
+
+[106]{#n106}
+
+**Dunois:**\
+[THEY WILL NOT SURRENDER !]{#s106a}
+
+**Joan:**\
+[TOMORROW, WE WILL ATTACK SAINT-JEAN-LE-BLANC.]{#s106b}
+
+[107]{#n107}
+
+[108]{#n108}
+
+THE NIGHT WAS SPENT PLACING BOMBARDS AROUND THE CONVENT AND THE BASTILLE OF THE TOURELLES.
+
+[109]{#n109}
+
+ON THE MORNING OF MAY 6, THE ATTACK ON THE AUGUSTINS CONVENT WAS DECIDED.
+
+[110]{#n110}
+
+**English soldier:**\
+[HERE IS THAT DAMNED WITCH AGAIN.]{#s110a}
+
+[111]{#n111}
+
+**Joan:**\
+[AT THE GODONS !]{#s111a}
+
+[112]{#n112}
+
+BY EVENING, THE FORTRESS HAD FALLEN INTO FRENCH HANDS.
+
+[113]{#n113}
+
+**Joan:**\
+[RISE EARLY TOMORROW MORNING, FOR I WILL HAVE MUCH TO DO, MORE THAN I HAVE EVER HAD.]{#s113a}
+
+[114]{#n114}
+
+[115]{#n115}
+
+INDEED, THE NEXT DAY, MAY 7, THE ASSAULT WAS LAUNCHED AGAINST THE BASTILLE OF THE TOURELLES, THE LAST REFUGE OF THE ENGLISH.
+
+[116]{#n116}
+
+**Soldier:**\
+[HELP, THE MAID IS WOUNDED !]{#s116a}
+
+[117]{#n117}
+
+**Joan:**\
+[GIVE ME MY STANDARD.]{#s117a}
+
+[118]{#n118}
+
+**Joan:**\
+[IT IS ALL YOURS, ENTER !]{#s118a}
+
+[119]{#n119}
+
+UNDER THIS NEW IMPULSE, THE PLACE QUICKLY FELL INTO THE HANDS OF THE ORLÉANAIS. LIKE MANY OTHER ENEMIES, GLANSDALE, COMMANDER OF THE FORT, DROWNED, DRAGGED DOWN BY THE ENORMOUS WEIGHT OF HIS ARMOR.
+
+[120]{#n120}
+
+THE ORLÉANAIS ACCLAIMED THE RETURN OF JOAN AND THE VICTORIOUS ARMY.
+
+[121]{#n121}
+
+DAY BROKE ON A SCENE OF DESOLATION.
+
+THE SURVIVING ENGLISH DREW UP IN BATTLE ORDER ON THE RIGHT BANK OF THE RIVER.
+
+[122]{#n122}
+
+**Joan:**\
+[LET US LINE UP FACING THEM; THEY WILL NOT ATTACK.]{#s122a}
+
+[123]{#n123}
+
+THE TWO ARMIES STOOD FACE TO FACE FOR A LONG TIME, SEPARATED BY THE LOIRE... THEN THE ENEMIES TURNED THEIR BACKS AND LEFT.
+
+[124]{#n124}
+
+AT ONCE, JOY BURST FORTH. THE ENGLISH, AFTER SEVEN MONTHS OF SIEGE, WERE LEAVING DEFEATED.
+
+[125]{#n125}
+
+MEANWHILE, JOAN LEFT EXULTANT ORLÉANS TO REJOIN THE KING AT LOCHES.
+
+[126]{#n126}
+
+[127]{#n127}
+
+**Joan:**\
+[NOBLE DAUPHIN, COME AS SOON AS POSSIBLE TO REIMS. I WILL LAST ONE YEAR, LITTLE MORE, AND THERE IS MUCH WORK TO DO.]{#s127a}
+
+[128]{#n128}
+
+**Counsellor:**\
+[SIRE, THE ENGLISH STILL CONTROL MANY FIEFS. IT WOULD BE MADNESS TO LEAVE NOW.]{#s128a}
+
+[129]{#n129}
+
+**Joan:**\
+[GOD WILL HELP US ! WE WILL DRIVE THE ENGLISH FROM THE BANKS OF THE LOIRE TO THE LAST MAN.]{#s129a}
+
+[130]{#n130}
+
+**Joan:**\
+[AT REIMS, YOU WILL BE KING !]{#s130a}
+
+[131]{#n131}
+
+**The Dauphin:**\
+[DUKE OF ALENÇON, YOU WILL DIRECT OPERATIONS AGAINST THE ENGLISH ARMY.]{#s131a}
+
+[132]{#n132}
+
+INDEED, ORLÉANS HAD BEEN LIBERATED, BUT THE ENEMY STILL OCCUPIED IMPORTANT PLACES.
+
+Orléans · Patay · Jargeau · Meung · Beaugency
+
+[133]{#n133}
+
+ON JUNE 11, THE ROYAL ARMY STORMED JARGEAU.
+
+[134]{#n134}
+
+ON THE 15TH, IT TOOK CONTROL OF THE BRIDGE AT MEUNG.
+
+[135]{#n135}
+
+ON THE 17TH, BEAUGENCY CAPITULATED AFTER A DAY OF SIEGE.
+
+[136]{#n136}
+
+THEN CAME THE CRUSHING VICTORY OF PATAY; TWO THOUSAND ENGLISHMEN PERISHED THERE, AND THEIR LEADER TALBOT WAS TAKEN PRISONER.
+
+**Joan:**\
+[ACT, AND GOD WILL ACT !]{#s136b}
+
+[137]{#n137}
+
+AND BACK WITH THE KING.
+
+**Joan:**\
+[SIRE, WE MUST DELAY NO LONGER.]{#s137b}
+
+THANKS TO JOAN'S EAGERNESS AND DESPITE THE SKEPTICISM OF HIS COUNSELORS, THE KING HAD A SMALL ARMY ASSEMBLED TO ESCORT HIM TO REIMS.\
+JOAN LED THE MARCH IN THE VANGUARD.
+
+[138]{#n138}
+
+ON JUNE 29, 1429, THE DAUPHIN SET OUT FOR REIMS.
+
+[139]{#n139}
+
+THE ROAD TO THE CORONATION.
+
+Gien · Auxerre · Reims · Troyes · Châlons
+
+[140]{#n140}
+
+THE BURGHERS OF REIMS BROUGHT THE KEYS OF THE CITY TO THE DAUPHIN.
+
+[141]{#n141}
+
+CHÂLONS OPENED ITS GATES, NOT DARING TO ATTACK THE ARMY COMMANDED BY THE MAID
+
+[142]{#n142}
+
+THE PEOPLE OF AUXERRE AND TROYES QUICKLY YIELDED.
+
+[143]{#n143}
+
+ON SUNDAY, JULY 17, 1429 CHARLES VII WAS CROWNED KING AT REIMS.
+
+[144]{#n144}
+
+HER STANDARD HAD BEEN IN THE STRUGGLE; IT WAS ONLY RIGHT THAT IT SHOULD BE IN THE HONOR.
+
+[145]{#n145}
+
+CHARLES VII BECAME TRULY KING ONLY AFTER REIMS; THEN BEGAN THE RECONQUEST OF FRANCE IN A COMPLETE CHANGE OF SPIRIT.
+
+SOISSONS, CHÂTEAU-THIERRY, PROVINS, COULOMMIERS AND COMPIÈGNE GAVE THEMSELVES TO THE KING.
+
+[146]{#n146}
+
+THE UNCERTAIN ROAD FROM REIMS TO PARIS.
+
+[147]{#n147}
+
+**Charles VII:**\
+[IS THERE ANYTHING I CAN DO FOR YOU, JOAN ?]{#s147a}
+
+**Joan:**\
+[I WANT NOTHING FOR MYSELF, SIRE, BUT I WOULD LIKE YOU TO LIFT THE TAXES FROM MY COUNTRY.]{#s147b}
+
+[148]{#n148}
+
+MONTEPILLOY: ENGLISH AND FRENCH, WITHIN "CULVERIN" RANGE, REMAINED IN EACH OTHER'S PRESENCE FOR A DAY BEFORE WITHDRAWING IN GOOD ORDER.
+
+[149]{#n149}
+
+PARIS: THE ROYAL ARMY APPROACHES THE CITY WALLS, FILLING THE DITCHES WITH FAGGOTS.
+
+**Joan:**\
+[SURRENDER TO US QUICKLY BEFORE NIGHT !]{#s149b}
+
+[150]{#n150}
+
+**Defender of Paris:**\
+[NEVER, STRUMPET, WENCH.]{#s150a}
+
+[151]{#n151}
+
+**Duke of Alençon:**\
+[THE KING DESIRES A TRUCE; THE ARMY IS DISBANDED.]{#s151a}
+
+**Joan:**\
+[PERHAPS IT IS THE WILL OF THE LORD. FAREWELL, GOOD DUKE.]{#s151b}
+
+[152]{#n152}
+
+HAVING NO FURTHER NEED OF JOAN'S SERVICES, CHARLES ENNOBLED HER AND HER WHOLE FAMILY IN TOKEN OF ROYAL GRATITUDE.
+
+[153]{#n153}
+
+NEAR THE RECUMBENT STATUE OF DU GUESCLIN, JOAN PLACED A HARNESS AND HER SWORD ON THE ALTAR OF THE ABBEY OF SAINT-DENIS.
+
+AS AN EX-VOTO AFTER HER WOUND BEFORE PARIS.
+
+WINTER 1429-1430: AFTER THE RECAPTURE FROM THE BURGUNDIANS OF SAINT-PIERRE-LE-MOUSTIER AND THE FAILED ASSAULT ON LA CHARITÉ-SUR-LOIRE, THE WINTER MONTHS MADE MILITARY OPERATIONS DIFFICULT;\
+JOAN ACCEPTED INACTION BADLY AND WORRIED ABOUT BURGUNDIAN MANEUVERS. FROM SPRING 1430, SHE TOOK THE ROAD BACK TO ÎLE-DE-FRANCE AND MADE COMPIÈGNE HER BASE.
+
+[154]{#n154}
+
+SOME TIME LATER, THE SOLDIERS OF PHILIP THE GOOD, ALLIES OF THE ENGLISH, WERE BESIEGING COMPIÈGNE.
+
+[155]{#n155}
+
+**Burgundian captain:**\
+[I WANT TO CAPTURE THAT DAMNED WITCH; WE WILL SET A TRAP FOR HER...]{#s155a}
+
+[156]{#n156}
+
+**Joan:**\
+[MY GOD, THEY ARE FIGHTING. TO HORSE, QUICKLY !]{#s156a}
+
+[157]{#n157}
+
+**Burgundian soldier:**\
+[BACK THERE, THERE SHE IS...]{#s157a}
+
+JOAN RUSHED AFTER THEM
+
+[158]{#n158}
+
+BUT AT THE TURN OF A GROVE, SHE FOUND HERSELF FACING OTHER BURGUNDIANS
+
+[159]{#n159}
+
+AT ONCE, SENSING THE TRAP, SHE TURNED BACK.
+
+ALAS, TO PREVENT THE ENEMIES FROM ENTERING THE DRAWBRIDGE.
+
+[160]{#n160}
+
+**Burgundian lord:**\
+[WELL THEN, WITCH, THE LORD HAS ABANDONED YOU HA ! HA ! HA !]{#s160a}
+
+[161]{#n161}
+
+**Burgundian lord:**\
+[THE ENGLISH WILL SURELY PAY A GOOD PRICE FOR THIS CAPTURE.]{#s161a}
+
+[162]{#n162}
+
+ALERT ! THE PRISONER IS ESCAPING.
+
+A NEW ATTEMPT NEARLY ENDED TRAGICALLY.
+
+SHE RECOVERED FROM HER FALL; AN EVEN MORE TRAGIC FATE AWAITED HER.
+
+[163]{#n163}
+
+IT WAS THEN THAT A MAN OF SINISTER REPUTATION ENTERED THE SCENE: BISHOP CAUCHON, DRIVEN FROM THE DIOCESE OF BEAUVAIS BY ITS INHABITANTS, NOW IN THE PAY OF THE ENGLISH.
+
+[164]{#n164}
+
+**Bishop Cauchon:**\
+[I WILL CONDUCT THE TRIAL MYSELF. THIS GIRL WILL HAVE THE FATE SHE DESERVES.]{#s164a}
+
+JOAN'S FATE WAS NOW IN THE HANDS OF THE ENGLISH.
+
+[165]{#n165}
+
+[166]{#n166}
+
+Compiègne\
+Margny-lès-Compiègne\
+Clairoix\
+Beaulieu-les-Fontaines\
+Beaurevoir\
+Arras\
+Le Crotoy
+
+[167]{#n167}
+
+JOAN WAS HANDED OVER TO THE ENGLISH FOR 10,000 LIVRES TOURNOIS, AT LE CROTOY IN THE BAY OF SOMME.
+
+ON JANUARY 3, 1431, JOAN LEFT HER CELL AT BEAUREVOIR TO BE TRANSFERRED TO ROUEN.
+
+[168]{#n168}
+
+[169]{#n169}
+
+JOAN'S LAST JOURNEY.
+
+[170]{#n170}
+
+Saint-Valery\
+EU\
+CRIEL\
+DIEPPE\
+LONGUEVILLE\
+BLAQUETUIT\
+ISNEAUVILLE\
+ROUEN
+
+[171]{#n171}
+
+IN ROUEN, CAPITAL OF THE OCCUPATION, THE CHÂTEAU OF BOUVREUIL WOULD BE JOAN'S LAST STOP.
+
+[172]{#n172}
+
+[173]{#n173}
+
+**Bedford:**\
+[WITHOUT HER, FRANCE IS OURS, BISHOP.]{#s173a}
+
+BEDFORD, LEADER OF THE ENEMY FORCES, DID NOT HIDE HIS JOY.
+
+[174]{#n174}
+
+**Bishop Cauchon:**\
+[LET US BEGIN THE TRIAL TOMORROW, MY DEAR BEDFORD.]{#s174a}
+
+[175]{#n175}
+
+**Bedford:**\
+[YOUR IDEA IS BRILLIANT; WE WILL BE ABLE TO CONDEMN HER FOR HERESY.]{#s175a}
+
+THE PLAN OF THE TWO SINISTER ACCOMPLICES WAS SIMPLE: TO TURN A POLITICAL AFFAIR INTO A RELIGIOUS TRIAL.
+
+[176]{#n176}
+
+**Guard:**\
+[COME HERE, GIRL...]{#s176a}
+
+**Guard:**\
+[COME ON, SHOW SOME SPIRIT; YOUR TROUBLES ARE NOT OVER.]{#s176b}
+
+[177]{#n177}
+
+JANUARY 9, 1431, OPENING OF THE TRIAL.
+
+[178]{#n178}
+
+**Assessor:**\
+[DO YOU SWEAR TO TELL THE TRUTH ?]{#s178a}
+
+**Assessor:**\
+[TELL ME ABOUT YOUR CHILDHOOD.]{#s178b}
+
+**Assessor:**\
+[DO YOU STILL HEAR YOUR VOICES ?]{#s178c}
+
+**Joan:**\
+[ONE AT A TIME, GOOD LORDS.]{#s178d}
+
+[179]{#n179}
+
+**Bishop Cauchon:**\
+[WHAT SIGN DID YOU GIVE THE KING OF YOUR MISSION ?]{#s179a}
+
+**Joan:**\
+[I PROMISED TO KEEP IT SECRET.]{#s179b}
+
+[180]{#n180}
+
+**Onlooker:**\
+[THIS TRIAL IS SCANDALOUS !]{#s180a}
+
+**Onlooker:**\
+[BE STRONG, JOAN !]{#s180b}
+
+[181]{#n181}
+
+**Bishop Cauchon:**\
+[WHAT SIGN DID YOU GIVE THE KING OF YOUR MISSION ?]{#s181a}
+
+**Joan:**\
+[I PROMISED TO KEEP IT SECRET.]{#s181b}
+
+AFTER THIS TUMULTUOUS SESSION, CAUCHON DECIDED TO QUESTION HER BEHIND CLOSED DOORS IN HER PRISON. BUT JOAN RESISTED.
+
+[182]{#n182}
+
+**Joan:**\
+[IN EVERYTHING, I REFER MYSELF TO GOD.]{#s182a}
+
+[183]{#n183}
+
+WARWICK, GOVERNOR OF THE CITY, AND STAFFORD CAME TO VISIT HER.
+
+**Stafford:**\
+[DOES GOD HATE THE ENGLISH ?]{#s183b}
+
+**Joan:**\
+[OF LOVE OR HATE, I KNOW NOTHING. BUT I KNOW WELL THAT THEY WILL BE DRIVEN FROM FRANCE BEFORE SEVEN YEARS HAVE PASSED.]{#s183c}
+
+[184]{#n184}
+
+FURIOUS, THE EARL OF STAFFORD THREW HIMSELF AT HER. HE WOULD HAVE KILLED HER WITHOUT THE INTERVENTION OF THE ASSISTANTS.
+
+[185]{#n185}
+
+**Assessor:**\
+[DO YOU KNOW WHETHER YOU ARE IN GOD'S GRACE ?]{#s185a}
+
+**Joan:**\
+[IF I AM, MAY GOD KEEP ME THERE; IF I AM NOT, MAY GOD PUT ME THERE.]{#s185b}
+
+[186]{#n186}
+
+**Bishop Cauchon:**\
+[DO YOU BELIEVE YOU DID WELL TO WEAR MEN'S CLOTHING ?]{#s186a}
+
+**Joan:**\
+[THIS CLOTHING DOES NOT CHANGE MY SOUL, AND WEARING IT IS NOT AGAINST THE CHURCH.]{#s186b}
+
+[187]{#n187}
+
+**Assessor:**\
+[WELL THEN ! BISHOP, WHAT IS YOUR PLAN ?]{#s187a}
+
+**Bishop Cauchon:**\
+[IT IS VERY SIMPLE: WE WILL CHECK WHETHER JOAN HAS FALLEN BACK INTO ERROR.]{#s187b}
+
+[188]{#n188}
+
+AND ON MAY 24, 1431, DURING THE READING OF THE SENTENCE AT SAINT-OUEN.
+
+**Bishop Cauchon:**\
+[SIGN ! DO YOU WANT TO DIE TODAY ?]{#s188b}
+
+[189]{#n189}
+
+**Bishop Cauchon:**\
+[YOU ARE WEARING MEN'S CLOTHING; YOU ARE RELAPSED.]{#s189a}
+
+[190]{#n190}
+
+**Bishop Cauchon:**\
+[THIS FAULT DESERVES DEATH, JOAN !]{#s190a}
+
+**Joan:**\
+[I AM SENT BY GOD, AND YOU PLACE YOURSELF, BISHOP, IN GREAT DANGER. I DIE THROUGH YOU.]{#s190b}
+
+[191]{#n191}
+
+MAY 30, 1431: JOAN IS LED TO THE OLD MARKET SQUARE.
+
+[192]{#n192}
+
+**Joan:**\
+[ROUEN, ROUEN, WILL YOU BE MY LAST DWELLING ? I GREATLY FEAR THAT YOU WILL SUFFER FOR MY DEATH.]{#s192a}
+
+[193]{#n193}
+
+**Joan:**\
+[I BEG YOU TO HOLD THIS CROSS BEFORE MY EYES UNTIL MY DEATH.]{#s193a}
+
+[194]{#n194}
+
+**Joan:**\
+[JESUS ! JESUS ! JESUS !]{#s194a}
+
+MAY 30, 1431: SHE WAS NOT YET TWENTY.
+
+[195]{#n195}
+
+**Onlooker:**\
+[WE ARE LOST; WE HAVE BURNED A SAINT.]{#s195a}
+
+[196]{#n196}
+
+JOAN'S ASHES WERE THROWN INTO THE SEINE BY ORDER OF THE ENGLISH, TO PREVENT THEM FROM BEING MADE INTO RELICS.
+
+O JOAN, WITHOUT TOMB AND WITHOUT PORTRAIT, YOU WHO KNEW THAT THE TOMB OF HEROES IS THE HEART OF THE LIVING.
+
+André MALRAUX

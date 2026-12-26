@@ -60,6 +60,9 @@ for (const l of data.links) {
 	if (!relById.get(l.type)?.color) throw new Error(`[${surface}] "${l.type}" is not a relation type with a color`);
 }
 
+for (const c of data.columns)
+	if (c.kind === 'image') for (const i of c.items) if (i.at && !nodeIds.has(i.at)) throw new Error(`[${surface}] picture "${i.id}" is level with an unknown mark "${i.at}"`);
+
 // ---- Marks: index by verse; tint = color of the first relation that touches the mark ----
 const tintOf = (id: string) => {
 	const l = data.links.find((x) => x.from === id || x.to === id);
@@ -325,21 +328,21 @@ const clientData = {
 };
 const firstText = columns.findIndex((c) => c.kind === 'text');
 const TEXT_WIDTH = 1.2;
-// The anatomy model takes the room of two text columns.
-const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 'map' ? 1 : kind === 'time' ? 0.6 : kind === 'calendar' ? 0.75 : kind === 'original' ? 1.1 : kind === 'xref' ? 1 : kind === 'image' ? 1.1 : TEXT_WIDTH);
+// The anatomy model takes the room of two text columns, and so do pictures that ask for it.
+const width = ({ kind, span }: { kind: string; span?: number }) => (kind === 'anatomy' || span === 2 ? 2 * TEXT_WIDTH : kind === 'map' ? 1 : kind === 'time' ? 0.6 : kind === 'calendar' ? 0.75 : kind === 'original' ? 1.1 : kind === 'xref' ? 1 : kind === 'image' ? 1.1 : TEXT_WIDTH);
 ---
 
 <section class="study-surface not-content" data-surface={JSON.stringify(clientData)}>
 	{/* Map labels and word cards use italics. A font that arrives after the text makes the browser lay out the whole book again, so ask for it first. */}
 	<script is:inline>document.fonts.load('italic 1em "Roboto Condensed"');</script>
-	<div class="columns" style={`grid-template-columns:${columns.map((c) => `minmax(0,${width(c.kind)}fr)`).join(' ')}`}>
+	<div class="columns" style={`grid-template-columns:${columns.map((c) => `minmax(0,${width(c)}fr)`).join(' ')}`}>
 		{
 			columns.map((c, ci) => (
 				<div
 					class={`column column-${c.kind}`}
 					data-kind={c.kind}
 					data-col={ci}
-					data-w={width(c.kind)}
+					data-w={width(c)}
 					data-key={ci === firstText ? 'text' : c.kind === 'text' ? `text:${c.id}` : c.kind}
 					data-title={c.title}
 				>
@@ -429,19 +432,21 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 						)}
 						{c.kind === 'xref' && <div class="col-content" data-xref={JSON.stringify(c.books)} />}
 						{c.kind === 'image' && (
-							<div class="col-content images">
+							<div class:list={['col-content', 'images', { 'no-boxes': !c.boxes }]}>
 								{c.images.map((im) => (
-									<figure class="node image-node" data-node={im.id} data-crumb={im.caption || im.id}>
-										<div class="img-wrap">
-											<img src={im.src} alt={im.caption} loading="lazy" draggable="false" />
+									<figure class="node image-node" data-node={im.id} data-crumb={im.caption || im.id} data-at={im.at}>
+										<div class="img-wrap" style={im.size && `max-width:calc(80vh * ${(im.size[0] / im.size[1]).toFixed(4)} * var(--img-zoom, 1))`}>
+											<img src={im.src} alt={im.caption} width={im.size?.[0]} height={im.size?.[1]} loading="lazy" draggable="false" />
 											{im.regions.map((r) => (
 												<span
 													class="node region"
 													data-node={r.id}
 													tabindex="0"
 													title={r.label}
-													style={`left:${r.box[0] * 100}%;top:${r.box[1] * 100}%;width:${r.box[2] * 100}%;height:${r.box[3] * 100}%`}
-												/>
+													style={`--tint:${tintOf(r.id)};left:${r.box[0] * 100}%;top:${r.box[1] * 100}%;width:${r.box[2] * 100}%;height:${r.box[3] * 100}%`}
+												>
+													{r.point && <i class="spot" style={`left:${((r.point[0] - r.box[0]) / r.box[2]) * 100}%;top:${((r.point[1] - r.box[1]) / r.box[3]) * 100}%`} />}
+												</span>
 											))}
 										</div>
 										{(im.caption || im.credit) && (
@@ -739,7 +744,9 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 			from: el.dataset.mirror!,
 			to: el.dataset.node!,
 		}));
-		const allLinks: { from: string; to: string }[] = [...data.links, ...ghost];
+		// Pictures kept level with a mark of the text, without a line either.
+		const level = [...root.querySelectorAll<HTMLElement>('[data-at]')].map((el) => ({ from: el.dataset.at!, to: el.dataset.node! }));
+		const allLinks: { from: string; to: string }[] = [...data.links, ...ghost, ...level];
 		const colOfEl = (el: Element) => Number(el.closest<HTMLElement>('[data-col]')!.dataset.col);
 		const bodies = [...root.querySelectorAll<HTMLElement>('.col-body')];
 
@@ -1107,7 +1114,9 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 			const isMark = el.classList.contains('mark');
 			// A day of a calendar is its date on the sheet of the year, not the hidden card of its details.
 			const isDay = el.classList.contains('cal-day');
-			const at = () => (isDay && dateOf.get(el.dataset.node!)) || el;
+			// Links to a region that names a point (a mouth) end there.
+			const spot = el.querySelector<HTMLElement>(':scope > .spot');
+			const at = () => (isDay && dateOf.get(el.dataset.node!)) || spot || el;
 			anchors.set(el.dataset.node!, {
 				rect: () => (isMark ? (el.getClientRects()[0] ?? el.getBoundingClientRect()) : at().getBoundingClientRect()),
 				view: () => body.getBoundingClientRect(),
@@ -1814,6 +1823,7 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 					const prev = lastTop.get(ci) ?? 0;
 					lastTop.set(ci, body.scrollTop);
 					if ((lockedUntil.get(ci) ?? 0) > performance.now() || putAt.get(ci) === body.scrollTop) return; // we moved it ourselves
+					putAt.delete(ci); // it has left that place: coming back to it is a scroll like any other
 					if (leader !== ci) leaderDelta = 0;
 					leader = ci;
 					leaderDelta += body.scrollTop - prev;
@@ -1835,6 +1845,21 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 				frontier = next;
 			}
 			schedule();
+		}
+
+		/** With pictures level with marks: how far column `ci` is from its place beside column `lc`, by the pair nearest the middle of the view. */
+		function levelDelta(lc: number, ci: number, mid: number) {
+			let best: { dist: number; delta: number } | undefined;
+			for (const l of level) {
+				const A = anchors.get(l.from);
+				const B = anchors.get(l.to);
+				const [a, b] = A?.col === lc && B?.col === ci ? [A, B] : B?.col === lc && A?.col === ci ? [B, A] : [];
+				if (!a || !b) continue;
+				const y = a.rect().top;
+				const dist = Math.abs(y - mid);
+				if (!best || dist < best.dist) best = { dist, delta: b.rect().top - y };
+			}
+			return best?.delta;
 		}
 
 		/**
@@ -1880,7 +1905,8 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 			for (const ci of linked) {
 				const body = bodies.find((b) => colOf(b) === ci);
 				const map = maps.get(ci);
-				const aligned = best.get(ci);
+				const between = level.length ? levelDelta(lc, ci, mid) : undefined;
+				const aligned = between === undefined ? best.get(ci) : { delta: between };
 				// A calendar has its own order: with no day in common it stays where it is.
 				const delta = aligned ? aligned.delta : map || calCols.has(ci) ? 0 : (moved.get(lc) ?? 0);
 				moved.set(ci, delta);
@@ -1942,6 +1968,7 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 			const sx = (body.scrollLeft + x) * k - x;
 			const sy = (body.scrollTop + y) * k - y;
 			content.style.setProperty('--img-zoom', String(z));
+			alignLevels();
 			body.scrollLeft = sx;
 			body.scrollTop = sy;
 			invalidateCrumbs();
@@ -2059,7 +2086,25 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 		}
 
 		// ---- Place later text columns next to what they link to in earlier text columns ----
+		/** Give each picture and the text that begins at its mark the same room, so both columns scroll as one. */
+		function alignLevels() {
+			const rows = level.flatMap(({ from, to }) => {
+				const mark = anchors.get(from)?.el?.closest<HTMLElement>('.text-node > *');
+				const picture = anchors.get(to)?.el;
+				return mark && picture ? [{ mark, picture }] : [];
+			});
+			if (!rows.length) return;
+			for (const { mark, picture } of rows) mark.style.marginTop = picture.style.marginTop = '';
+			const tops = rows.map(({ mark, picture }) => [mark.getBoundingClientRect().top, picture.getBoundingClientRect().top]);
+			// Text and pictures between one mark and the next: the shorter side gets the difference before its next one.
+			rows.slice(1).forEach(({ mark, picture }, k) => {
+				const diff = tops[k + 1][0] - tops[k][0] - (tops[k + 1][1] - tops[k][1]);
+				const shorter = diff < 0 ? mark : picture;
+				if (Math.abs(diff) > 0.5) shorter.style.marginTop = `${parseFloat(getComputedStyle(shorter).marginTop) + Math.abs(diff)}px`;
+			});
+		}
 		function align() {
+			alignLevels();
 			// With the main text minimized there is nothing to line up against: keep the layout as it is.
 			if (colEls.find((el) => el.dataset.key === 'text')?.classList.contains('closed')) {
 				invalidateCrumbs();
@@ -3004,6 +3049,15 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 	.image-node {
 		margin: 0 0 0.75rem;
 	}
+	/* Regions without their boxes: links end at a point of the picture. */
+	.no-boxes .region:not(:focus-visible) {
+		background: none;
+		border-color: transparent;
+	}
+	.spot {
+		position: absolute;
+		pointer-events: none;
+	}
 	.img-wrap {
 		position: relative;
 		line-height: 0;
@@ -3016,16 +3070,16 @@ const width = (kind: string) => (kind === 'anatomy' ? 2 * TEXT_WIDTH : kind === 
 	}
 	.region {
 		position: absolute;
-		border: 2px solid color-mix(in srgb, #e67700 75%, transparent);
+		border: 2px solid color-mix(in srgb, var(--tint, #e67700) 75%, transparent);
 		border-radius: 0.25rem;
-		background: color-mix(in srgb, #e67700 10%, transparent);
+		background: color-mix(in srgb, var(--tint, #e67700) 10%, transparent);
 		cursor: pointer;
 	}
 	.region.active,
 	.region:hover,
 	.region:focus-visible {
-		background: color-mix(in srgb, #e67700 30%, transparent);
-		border-color: #e67700;
+		background: color-mix(in srgb, var(--tint, #e67700) 30%, transparent);
+		border-color: var(--tint, #e67700);
 		outline: none;
 	}
 	.image-node figcaption {

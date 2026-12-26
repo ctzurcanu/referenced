@@ -94,20 +94,29 @@ const originalColumn = z.object({
 
 /**
  * Images (e.g. photos of manuscript fragments) with boxed regions that links can join to words.
- * src: a path under public/ (e.g. "texts/p52/recto.jpg"); box: [left, top, width, height] as fractions of the image.
+ * src: a path under public/ (e.g. "texts/p52/recto.jpg") or a full address (https://…); box: [left, top, width, height] as fractions of the image;
+ * point: [left, top], where links to the region end (without it, at the edge of the box).
  */
 const imageColumn = z.object({
 	kind: z.literal('image'),
 	id: z.string(),
 	title: localized,
+	// 2: as wide as two text columns.
+	span: z.number().int().min(1).max(2).default(1),
+	// false: the boxes of the regions are not drawn.
+	boxes: z.boolean().default(true),
 	items: z.array(
 		z.object({
 			id: z.string(),
 			src: z.string(),
 			caption: localized.optional(),
 			credit: z.string().optional(),
+			// Width and height in pixels: keeps the picture's room before it loads. Needed for long rows of pictures.
+			size: z.tuple([z.number().positive(), z.number().positive()]).optional(),
+			// Id of a Markdown mark: the picture stays level with it, without a line. Its text begins there.
+			at: z.string().optional(),
 			regions: z
-				.array(z.object({ id: z.string(), box: z.tuple([z.number(), z.number(), z.number(), z.number()]), label: localized.optional() }))
+				.array(z.object({ id: z.string(), box: z.tuple([z.number(), z.number(), z.number(), z.number()]), label: localized.optional(), point: z.tuple([z.number(), z.number()]).optional() }))
 				.default([]),
 		}),
 	),

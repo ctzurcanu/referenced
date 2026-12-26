@@ -117,6 +117,8 @@ Images with boxed regions that links can join to words:
 
 `box` is `[left, top, width, height]` as fractions of the image (0 to 1), so it stays right at any size.
 
+For a story in pictures, `span: 2` makes the column as wide as two text columns, and `boxes: false` hides the boxes. On a region, `point: [left, top]` is where its links end, such as a mouth. On a picture, `size: [width, height]` in pixels keeps its room before it loads, and `at: n12` keeps it level with the text that begins at the mark `[12]{#n12}`, without a line.
+
 ### map
 
 One point makes a marker, several points make a line. `center` and `zoom` are optional: without them the map fits its items.

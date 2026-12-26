@@ -2,6 +2,7 @@
 	{ "id": "narrative", "label": { "en": "Narrative", "ro": "Narațiune" } },
 	{ "id": "leads-to", "parent": "narrative", "label": { "en": "leads to", "ro": "duce la" }, "color": "#e8590c", "directional": true },
 	{ "id": "contrasts", "parent": "narrative", "label": { "en": "contrasts", "ro": "contrastează" }, "color": "#9c36b5", "directional": false },
+	{ "id": "spoken-by", "parent": "narrative", "label": { "en": "spoken by", "ro": "rostit de" }, "inverse": "says", "color": "#f08c00", "directional": true },
 	{ "id": "textual", "label": { "en": "Textual", "ro": "Textual" } },
 	{ "id": "transcribes", "parent": "textual", "label": { "en": "transcribes", "ro": "transcrie" }, "color": "#e67700", "directional": true },
 	{ "id": "translates", "parent": "textual", "label": { "en": "translated as", "ro": "tradus prin" }, "color": "#5f3dc4", "directional": true },

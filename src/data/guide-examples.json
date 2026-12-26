@@ -22,7 +22,8 @@
 		{ "ref": "Yusuf 12:4", "note": "Joseph’s dream, with a link to the same dream in ✡ Genesis 37:9–10." }
 	],
 	"image-manuscripts-and-photos": [
-		{ "surface": "p52", "note": "Photos of both sides, with boxes around the letters that survive. Zoom with − and +." }
+		{ "surface": "p52", "note": "Photos of both sides, with boxes around the letters that survive. Zoom with − and +." },
+		{ "surface": "joan-of-arc", "note": "A comic: each speech is joined to the mouth of who says it.", "type": "spoken-by" }
 	],
 	"calendar": [
 		{ "ref": "Exodus 12:14", "note": "“A memorial”, joined to Passover on 14 Nisan." },

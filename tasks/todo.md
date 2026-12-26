@@ -144,3 +144,12 @@ On the matched verses the model agrees for 90.1% of 7,453 words. No openly licen
 - [x] On the published site the model turns to a part without loading again (same address as Human Atlas); on a local server each click loads the model anew from the browser's store
 - [x] /docs/human-body, "The Human Body": 32 words joined to 32 parts, facts checked against OpenStax Anatomy and Physiology 2e
 - [x] Publish
+
+# Joan of Arc, a comic
+
+- [x] /docs/joan-of-arc, from https://ctzurcanu.github.io/joan-comic/ (English): 196 pictures one under the other, by address only, each level with its text
+- [x] 147 speeches with the name of the speaker, each joined to the speaker's mouth (relation `spoken-by`)
+- [x] Image columns: `span`, `boxes`, `size`, `at`, `point`; pictures and text scroll as one
+- [ ] Loredana to look over the names of the speakers
+- [ ] French
+- [ ] Publish
