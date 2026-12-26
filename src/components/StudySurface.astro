@@ -1565,7 +1565,10 @@ const width = ({ kind, span }: { kind: string; span?: number }) => (kind === 'an
 				frame.src = atlasUrl(cfg, shown);
 				holder.replaceChildren(frame);
 			};
+			// Seen from above or below, the model keeps its tilt for the parts that follow.
+			const polar = (part?: AtlasPart) => part?.view === 'superior' || part?.view === 'inferior';
 			const show = (part?: AtlasPart) => {
+				const tilts = polar(shown) || polar(part);
 				shown = part;
 				setText(col.querySelector<HTMLElement>('.crumb-top .ct')!, part ? `${col.dataset.title} › ${part.label}${part.latin ? ` (${part.latin})` : ''}` : col.dataset.title!);
 				for (const b of el.querySelectorAll<HTMLElement>('.part')) b.setAttribute('aria-pressed', String(b.dataset.node === part?.id));
@@ -1573,7 +1576,7 @@ const width = ({ kind, span }: { kind: string; span?: number }) => (kind === 'an
 				const win = frame.contentWindow!;
 				try {
 					// On the same site as the model (GitHub Pages), its address can change in place: the model turns without loading again.
-					if ((!part && !cfg.isolate) || !win.location.href.startsWith(ATLAS) || win.document.readyState !== 'complete') throw 0;
+					if (tilts || (!part && !cfg.isolate) || !win.location.href.startsWith(ATLAS) || win.document.readyState !== 'complete') throw 0;
 					const go = (focus: boolean) => {
 						win.history.replaceState(null, '', atlasUrl(cfg, part, focus));
 						win.dispatchEvent(new PopStateEvent('popstate'));

@@ -184,7 +184,7 @@ The names of the `items` stand beside the model. Clicking one, or words linked t
 - `view` (optional): `three-quarter`, `front`, `back`, `side`, `right`, `superior` or `inferior`.
 - `around` (optional): the systems drawn faintly around the part, `["skeletal"]` when left out. Others are `cardiac`, `digestive`, `muscular`, `nervous`, `urinary`.
 - `skin: true` (optional): needed when the part belongs to the skin, such as the nose.
-- `cut` (optional): cuts the part to show one side of it, as in `{ "plane": "axial", "at": 0.55 }`. `plane` is `axial`, `sagittal` or `coronal`, `at` goes from 0 to 1, and `"flip": true` keeps the other side.
+- `cut` (optional): cuts the part to show one side of it, as in `{ "plane": "axial", "at": 0.55 }`. `plane` is `axial`, `sagittal` or `coronal`, `at` goes from 0 to 1, and `"flip": true` keeps the other side. The model then has no `sections` button.
 - `isolate: true` (optional, for the column): shows only the parts of the `items`, without the rest of the body; all of them together until one is chosen. `around` then has no effect.
 - `model` and `controls` (optional, for the column): another model, such as `female-ta98`, whose ids are its own; and the buttons on the model: `model`, `search`, `sections`, `systems`, `open`, `details`, `camera`, `explode`, `study`, `download`.
 

@@ -6,7 +6,9 @@ export type AtlasColumn = { model: string; isolate: boolean; controls: string[];
 
 /** The model turned to a part, or the whole body. A column that isolates shows the part alone, or all its parts together. */
 export function atlasUrl({ model, controls, isolate, items }: AtlasColumn, part?: AtlasPart, focus = true) {
-	const q = new URLSearchParams({ model, embed: '1', ui: controls.join(',') });
+	// A cut opens the Sections panel over the model when its button is offered.
+	const ui = items.some((i) => i.cut) ? controls.filter((c) => c !== 'sections') : controls;
+	const q = new URLSearchParams({ model, embed: '1', ui: ui.join(',') });
 	const select = part?.select ?? (isolate ? [...new Set(items.flatMap((i) => i.select))] : []);
 	if (select.length) {
 		for (const id of select) q.append('select', id);
